@@ -20,12 +20,16 @@ from .etherscan_client_v2 import (
     EtherscanDailyRateLimitError,
     EtherscanHttpError,
     EtherscanRateLimitError,
+    EtherscanTemporaryError,
 )
 from .sourcify_client import (
     AsyncSourcifyClient,
     SourcifyClient,
     SourcifyClientConfigurationProblem,
     SourcifyClientException,
+    SourcifyConnectionError,
+    SourcifyHttpError,
+    SourcifyRateLimitError,
 )
 
 __all__ = [
@@ -48,7 +52,11 @@ __all__ = [
     "EtherscanDailyRateLimitError",
     "EtherscanHttpError",
     "EtherscanRateLimitError",
+    "EtherscanTemporaryError",
     "SourcifyClient",
     "SourcifyClientConfigurationProblem",
     "SourcifyClientException",
+    "SourcifyConnectionError",
+    "SourcifyHttpError",
+    "SourcifyRateLimitError",
 ]

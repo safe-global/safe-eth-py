@@ -2,6 +2,7 @@ import asyncio
 import os
 import time
 import unittest
+from typing import Any
 from unittest import mock
 
 from django.test import TestCase
@@ -17,6 +18,7 @@ from ...clients import (
     EtherscanDailyRateLimitError,
     EtherscanHttpError,
     EtherscanRateLimitError,
+    EtherscanTemporaryError,
 )
 from ...clients.etherscan_client_v2 import AsyncEtherscanClientV2
 from .mocks import sourcify_safe_metadata
@@ -25,9 +27,16 @@ from .mocks import sourcify_safe_metadata
 # while any other `EtherscanClientException` (e.g. an invalid API key) fails the test
 ETHERSCAN_TRANSIENT_ERRORS = (
     EtherscanRateLimitError,
+    EtherscanTemporaryError,
     EtherscanConnectionError,
     EtherscanHttpError,
 )
+
+
+def build_error_response_json(
+    result: str | None, message: str | None = "NOTOK"
+) -> dict[str, Any]:
+    return {"status": "0", "message": message, "result": result}
 
 
 class TestEtherscanClientV2ResponseProcessing(unittest.TestCase):
@@ -41,53 +50,98 @@ class TestEtherscanClientV2ResponseProcessing(unittest.TestCase):
         )
 
     def test_process_response_json_rate_limit(self):
-        rate_limit_messages = (
-            "Max rate limit reached, please use API Key for higher rate limit",
-            "Max calls per sec rate limit reached (5/sec)",
-            "Max daily rate limit reached. 100000 (100%) of 100000 day/limit",
+        """
+        Each rate limit message raises its rate limit exception
+        """
+        rate_limit_message_exceptions = (
+            (
+                "Max rate limit reached, please use API Key for higher rate limit",
+                EtherscanRateLimitError,
+            ),
+            ("Max calls per sec rate limit reached (5/sec)", EtherscanRateLimitError),
+            (
+                "Max daily rate limit reached. 100000 (100%) of 100000 day/limit",
+                EtherscanDailyRateLimitError,
+            ),
+            (
+                "Community Free API limit reached. Resets 2026-06-24 12:00:00 UTC.",
+                EtherscanDailyRateLimitError,
+            ),
         )
-        for rate_limit_message in rate_limit_messages:
+        for rate_limit_message, exception_class in rate_limit_message_exceptions:
             with self.subTest(rate_limit_message=rate_limit_message):
                 with self.assertRaises(EtherscanRateLimitError) as ctx:
                     EtherscanClientV2._process_response_json(
-                        {
-                            "status": "0",
-                            "message": "NOTOK",
-                            "result": rate_limit_message,
-                        }
+                        build_error_response_json(rate_limit_message)
                     )
-                self.assertEqual(
-                    isinstance(ctx.exception, EtherscanDailyRateLimitError),
-                    "daily" in rate_limit_message,
-                )
+                self.assertIs(type(ctx.exception), exception_class)
 
     def test_process_response_json_not_found(self):
         self.assertIsNone(
             EtherscanClientV2._process_response_json(
-                {
-                    "status": "0",
-                    "message": "NOTOK",
-                    "result": "Contract source code not verified",
-                }
+                build_error_response_json("Contract source code not verified")
             )
         )
 
-    def test_process_response_json_error(self):
-        with self.assertRaises(EtherscanClientException):
-            EtherscanClientV2._process_response_json(
-                {"status": "0", "message": "NOTOK", "result": "Invalid Address format"}
-            )
+    def test_process_response_json_temporary_error(self):
+        """
+        Timeouts and a busy server raise EtherscanTemporaryError
+        """
+        temporary_error_messages = (
+            "Unexpected err, timeout occurred or server too busy. Please try again later",
+            "Query Timeout occured. Please select a smaller result dataset",
+        )
+        for temporary_error_message in temporary_error_messages:
+            with self.subTest(temporary_error_message=temporary_error_message):
+                with self.assertRaises(EtherscanTemporaryError):
+                    EtherscanClientV2._process_response_json(
+                        build_error_response_json(temporary_error_message)
+                    )
 
+    def test_process_response_json_permanent_error(self):
+        """
+        Errors that the same query gets again, and unknown errors, raise the base
+        EtherscanClientException, not a rate limit or a temporary error
+        """
+        permanent_error_messages = (
+            "Invalid API Key",
+            "Too many invalid api key attempts, please try again later",
+            "Free API access is not supported for this chain. Please upgrade your api "
+            "plan for full chain coverage.",
+            "Missing or unsupported chainid parameter (required for v2 api), please "
+            "see chainlist for the list of supported chainids",
+            "Error! Missing Or invalid Action name",
+            "Error! Invalid address format",
+            "Some new Etherscan error",
+        )
+        for permanent_error_message in permanent_error_messages:
+            with self.subTest(permanent_error_message=permanent_error_message):
+                with self.assertRaises(EtherscanClientException) as ctx:
+                    EtherscanClientV2._process_response_json(
+                        build_error_response_json(permanent_error_message)
+                    )
+                self.assertIs(type(ctx.exception), EtherscanClientException)
+
+    def test_process_response_json_non_object(self):
+        """
+        A response that is JSON but not a JSON object raises EtherscanConnectionError
+        """
+        for response_json in ([], "error", 1, None):
+            with self.subTest(response_json=response_json):
+                with self.assertRaises(EtherscanConnectionError):
+                    EtherscanClientV2._process_response_json(response_json)
+
+    def test_process_response_json_error(self):
         # `result` is null on some errors, the reason is then only in `message`
         with self.assertRaises(EtherscanClientException):
             EtherscanClientV2._process_response_json(
-                {"status": "0", "message": "Invalid API Key", "result": None}
+                build_error_response_json(None, message="Invalid API Key")
             )
 
         # Both null
         with self.assertRaises(EtherscanClientException):
             EtherscanClientV2._process_response_json(
-                {"status": "0", "message": None, "result": None}
+                build_error_response_json(None, message=None)
             )
 
     def test_build_http_error(self):

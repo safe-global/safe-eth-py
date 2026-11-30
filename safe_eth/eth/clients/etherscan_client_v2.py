@@ -27,8 +27,15 @@ class EtherscanRateLimitError(EtherscanClientException):
 
 class EtherscanDailyRateLimitError(EtherscanRateLimitError):
     """
-    Daily quota of the API key is used. It is not retried, as it only resets the next
-    day.
+    Daily quota of the API key, or the shared free quota of the chain, is used. It is
+    not retried, as it only resets later.
+    """
+
+
+class EtherscanTemporaryError(EtherscanClientException):
+    """
+    Etherscan could not answer this time (timeout or server too busy). The same query
+    can work later.
     """
 
 
@@ -65,6 +72,12 @@ class EtherscanClientV2:
     # ``status: "1"`` with an empty ABI instead, handled in
     # ``_process_get_contract_source_code_response``)
     NOT_FOUND_MESSAGE = "contract source code not verified"
+    # "Community Free API limit reached. Resets <date>": the free quota shared by all
+    # the users of a chain
+    COMMUNITY_LIMIT_MESSAGE = "community free api limit reached"
+    # "Unexpected err, timeout occurred or server too busy. Please try again later" and
+    # "Query Timeout occured. Please select a smaller result dataset"
+    TEMPORARY_ERROR_MESSAGES = ("timeout", "too busy")
 
     def __init__(
         self,
@@ -99,7 +112,7 @@ class EtherscanClientV2:
 
     @classmethod
     def _process_response_json(
-        cls, response_json: dict[str, Any]
+        cls, response_json: Any
     ) -> dict[str, Any] | list[Any] | str | None:
         """
         Etherscan answers with HTTP 200 for errors too, they are encoded in the payload:
@@ -109,8 +122,14 @@ class EtherscanClientV2:
         :return: ``result`` if the query succeeded, ``None`` if the query was valid but
             Etherscan has nothing indexed for the address
         :raises EtherscanRateLimitError: If any of the rate limits was reached
+        :raises EtherscanTemporaryError: If Etherscan timed out or was too busy
+        :raises EtherscanConnectionError: If the response is not a JSON object
         :raises EtherscanClientException: For any other API error
         """
+        if not isinstance(response_json, dict):
+            raise EtherscanConnectionError(
+                f"Expected a JSON object from Etherscan, got {type(response_json).__name__}"
+            )
         result = response_json.get("result")
         if response_json.get("status") == "1":
             return result
@@ -123,13 +142,21 @@ class EtherscanClientV2:
             else str(response_json.get("message") or "")
         )
         lowered_message = message.lower()
-        if "rate limit" in lowered_message:
-            # The per second, per day and free tier limits each have their own wording
-            if "daily" in lowered_message:
-                raise EtherscanDailyRateLimitError(message)
+        # The per second, per day and free tier limits each have their own wording
+        is_rate_limit = "rate limit" in lowered_message
+        if cls.COMMUNITY_LIMIT_MESSAGE in lowered_message or (
+            is_rate_limit and "daily" in lowered_message
+        ):
+            raise EtherscanDailyRateLimitError(message)
+        if is_rate_limit:
             raise EtherscanRateLimitError(message)
         if cls.NOT_FOUND_MESSAGE in lowered_message:
             return None
+        if any(
+            temporary_error_message in lowered_message
+            for temporary_error_message in cls.TEMPORARY_ERROR_MESSAGES
+        ):
+            raise EtherscanTemporaryError(message)
         raise EtherscanClientException(message or "Unknown Etherscan API error")
 
     def _do_request(self, url: str) -> dict[str, Any] | list[Any] | str | None:
