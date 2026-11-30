@@ -235,7 +235,9 @@ Only ``EtherscanConnectionError`` is also an ``OSError``.
 The Sourcify clients return ``None`` when the contract is not verified, and raise a
 ``SourcifyClientException`` for any other error: ``SourcifyRateLimitError``,
 ``SourcifyHttpError`` (with the ``status_code``) and ``SourcifyConnectionError``. Only
-``SourcifyConnectionError`` is also an ``OSError``.
+``SourcifyConnectionError`` is also an ``OSError``. The constructor is the exception: it
+loads the list of chains from Sourcify, and raises an ``OSError`` when the list cannot be
+loaded, with the ``SourcifyClientException`` as its ``__cause__``.
 
 Contributors
 ------------
