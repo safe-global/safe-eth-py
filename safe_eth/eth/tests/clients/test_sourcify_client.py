@@ -58,10 +58,6 @@ OTHER_NOT_FOUND_BODIES = (
 # answer
 UNEXPECTED_CONTRACT_BODIES = ("[]", '"ok"', "1", "null", "{}", '{"error": "Internal"}')
 CHAINS_BODY = json.dumps([{"chainId": 1, "name": "Ethereum Mainnet"}])
-# Errors on the Sourcify side that are out of our control. Network tests skip on them,
-# while any other `SourcifyClientException` (e.g. an HTTP 400 after an API change)
-# fails the test
-SOURCIFY_TRANSIENT_ERRORS = (SourcifyConnectionError, SourcifyRateLimitError)
 # Status code returned by Sourcify, with a body that is not the "not verified" one, and
 # the exception the client must raise for it
 HTTP_ERROR_STATUS_EXCEPTIONS = (
@@ -73,6 +69,16 @@ HTTP_ERROR_STATUS_EXCEPTIONS = (
     (502, SourcifyHttpError),
     (503, SourcifyHttpError),
 )
+
+
+def is_sourcify_transient_error(exception: BaseException | None) -> bool:
+    """
+    Errors on the Sourcify side that are out of our control. Network tests skip on
+    them, while any other error (e.g. an HTTP 400 after an API change) fails the test
+    """
+    if isinstance(exception, SourcifyHttpError):
+        return exception.status_code >= 500
+    return isinstance(exception, (SourcifyConnectionError, SourcifyRateLimitError))
 
 
 class TestSourcifyClientProcessResponse(unittest.TestCase):
@@ -354,7 +360,7 @@ class TestSourcifyClient(TestCase):
         except OSError as exc:
             # The constructor raises OSError for any error loading the chain list,
             # the Sourcify error is the cause
-            if not isinstance(exc.__cause__, SOURCIFY_TRANSIENT_ERRORS):
+            if not is_sourcify_transient_error(exc.__cause__):
                 raise
             self.skipTest("Cannot connect to Sourcify")
 
@@ -380,7 +386,9 @@ class TestSourcifyClient(TestCase):
                     partial_match_contract_address
                 )
             )
-        except SOURCIFY_TRANSIENT_ERRORS:
+        except SourcifyClientException as exc:
+            if not is_sourcify_transient_error(exc):
+                raise
             self.skipTest("Cannot connect to Sourcify")
         assert safe_contract_metadata_mainnet is not None
         self.assertEqual(safe_contract_metadata_mainnet.name, "Safe")
@@ -422,7 +430,9 @@ class TestAsyncSourcifyClient(unittest.IsolatedAsyncioTestCase):
                     partial_match_contract_address
                 )
             )
-        except SOURCIFY_TRANSIENT_ERRORS:
+        except SourcifyClientException as exc:
+            if not is_sourcify_transient_error(exc):
+                raise
             self.skipTest("Cannot connect to Sourcify")
         assert safe_contract_metadata_mainnet is not None
         self.assertEqual(safe_contract_metadata_mainnet.name, "Safe")
