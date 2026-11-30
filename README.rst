@@ -224,6 +224,19 @@ return ``None`` when there is no verified contract for the address, and raise a
 missing key or no credits left, ``BlockscoutRateLimitError``, ``BlockscoutHttpError`` and
 ``BlockscoutConnectionError``. Only ``BlockscoutConnectionError`` is also an ``OSError``.
 
+The Etherscan clients return ``None`` when the contract source code is not verified,
+and raise an ``EtherscanClientException`` for any other error: ``EtherscanRateLimitError``
+(``EtherscanDailyRateLimitError`` when the quota only resets later),
+``EtherscanTemporaryError`` when Etherscan timed out or was too busy,
+``EtherscanHttpError`` and ``EtherscanConnectionError``. Any other API error, like a
+wrong API key or a chain not included in the API plan, is an ``EtherscanClientException``.
+Only ``EtherscanConnectionError`` is also an ``OSError``.
+
+The Sourcify clients return ``None`` when the contract is not verified, and raise a
+``SourcifyClientException`` for any other error: ``SourcifyRateLimitError``,
+``SourcifyHttpError`` (with the ``status_code``) and ``SourcifyConnectionError``. Only
+``SourcifyConnectionError`` is also an ``OSError``.
+
 Contributors
 ------------
 `See contributors <https://github.com/safe-global/safe-eth-py/graphs/contributors>`_
