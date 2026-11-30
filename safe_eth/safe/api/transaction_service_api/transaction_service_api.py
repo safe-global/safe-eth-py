@@ -64,11 +64,26 @@ class TransactionServiceApi(SafeBaseAPI):
         network: EthereumNetwork,
         ethereum_client: EthereumClient | None = None,
         base_url: str | None = None,
-        api_key: str | None = os.environ.get("SAFE_TRANSACTION_SERVICE_API_KEY"),
-        request_timeout: int = int(
-            os.environ.get("SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT", 10)
-        ),
+        api_key: str | None = None,
+        request_timeout: int | None = None,
     ):
+        """
+        :param network: Network for the transaction service
+        :param ethereum_client:
+        :param base_url: If a custom transaction service is used
+        :param api_key: Api key of authenticated Safe services. If not provided and ``base_url``
+            is not set, ``SAFE_TRANSACTION_SERVICE_API_KEY`` environment variable is used. It is
+            never sent to a custom ``base_url`` unless provided here
+        :param request_timeout: If not provided, ``SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT``
+            environment variable is used, ``10`` seconds by default
+        :raises: EthereumNetworkNotSupported
+        """
+        if api_key is None and base_url is None:
+            api_key = os.environ.get("SAFE_TRANSACTION_SERVICE_API_KEY")
+        if request_timeout is None:
+            request_timeout = int(
+                os.environ.get("SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT") or 10
+            )
         super().__init__(network, ethereum_client, base_url, api_key, request_timeout)
 
     def _get_url_by_network(self, network: EthereumNetwork) -> str | None:

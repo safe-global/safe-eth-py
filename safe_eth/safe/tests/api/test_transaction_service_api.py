@@ -3,7 +3,7 @@ import os
 from unittest import mock
 from unittest.mock import MagicMock, PropertyMock, patch
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 import pytest
 from eth_account import Account
@@ -358,3 +358,69 @@ class TestTransactionServiceAPI(EthereumTestCaseMixin, TestCase):
                 "Cannot decode tx data:",
                 str(context.exception),
             )
+
+
+class TestTransactionServiceAPIEnvironment(SimpleTestCase):
+    # Not part of TestTransactionServiceAPI, as its setUp skips every test when
+    # SAFE_TRANSACTION_SERVICE_API_KEY is not set
+
+    def test_constructor_reads_environment_variables(self):
+        """Explicit args win over env vars, env vars win over the defaults, and the env API key is not used with a custom base_url."""
+        with mock.patch.dict(
+            os.environ,
+            {
+                "SAFE_TRANSACTION_SERVICE_API_KEY": "env-api-key",
+                "SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT": "25",
+            },
+        ):
+            transaction_service_api = TransactionServiceApi(EthereumNetwork.SEPOLIA)
+            self.assertEqual(transaction_service_api.api_key, "env-api-key")
+            self.assertEqual(transaction_service_api.request_timeout, 25)
+
+            transaction_service_api = TransactionServiceApi(
+                EthereumNetwork.SEPOLIA, api_key="test-api-key", request_timeout=5
+            )
+            self.assertEqual(transaction_service_api.api_key, "test-api-key")
+            self.assertEqual(transaction_service_api.request_timeout, 5)
+
+            # The Safe API key from the environment must not reach a custom service
+            transaction_service_api = TransactionServiceApi(
+                EthereumNetwork.SEPOLIA, base_url="https://custom-tx-service.example"
+            )
+            self.assertIsNone(transaction_service_api.api_key)
+
+            transaction_service_api = TransactionServiceApi(
+                EthereumNetwork.SEPOLIA,
+                base_url="https://custom-tx-service.example",
+                api_key="custom-api-key",
+            )
+            self.assertEqual(transaction_service_api.api_key, "custom-api-key")
+
+        with mock.patch.dict(os.environ, clear=True):
+            transaction_service_api = TransactionServiceApi(EthereumNetwork.SEPOLIA)
+            self.assertIsNone(transaction_service_api.api_key)
+            self.assertEqual(transaction_service_api.request_timeout, 10)
+
+        # docker-compose sets an empty value for `VAR=${VAR}` when VAR is not set
+        with mock.patch.dict(
+            os.environ, {"SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT": ""}
+        ):
+            transaction_service_api = TransactionServiceApi(EthereumNetwork.SEPOLIA)
+            self.assertEqual(transaction_service_api.request_timeout, 10)
+
+    def test_from_ethereum_client_reads_api_key_from_environment(self):
+        """from_ethereum_client uses the env API key when none is provided, and an explicit one wins."""
+        ethereum_client = MagicMock(spec=EthereumClient)
+        ethereum_client.get_network.return_value = EthereumNetwork.SEPOLIA
+        with mock.patch.dict(
+            os.environ, {"SAFE_TRANSACTION_SERVICE_API_KEY": "env-api-key"}
+        ):
+            transaction_service_api = TransactionServiceApi.from_ethereum_client(
+                ethereum_client
+            )
+            self.assertEqual(transaction_service_api.api_key, "env-api-key")
+
+            transaction_service_api = TransactionServiceApi.from_ethereum_client(
+                ethereum_client, api_key="test-api-key"
+            )
+            self.assertEqual(transaction_service_api.api_key, "test-api-key")
