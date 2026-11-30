@@ -1,11 +1,10 @@
 import logging
 import random
-import unittest
 from collections.abc import Callable
 from typing import Any
 from unittest import mock
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from eth_account import Account
 from eth_typing import ChecksumAddress
@@ -590,7 +589,7 @@ def get_safe_tx_hash_preimage_with_eip712_encoder(safe_tx: SafeTx) -> HexBytes:
     )
 
 
-class TestSafeTxHashSameAsEip712Encoder(unittest.TestCase):
+class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
     """The fast `safe_tx_hash_preimage` gives the result or error of the EIP-712 encoder"""
 
     def setUp(self) -> None:
@@ -692,7 +691,7 @@ class TestSafeTxHashSameAsEip712Encoder(unittest.TestCase):
     def test_safe_versions(self) -> None:
         """Short, pre-release, invalid and not `str` versions give the same result or error"""
         for safe_version in ("1.3", "1.3.0-rc", "latest", "", None, ["1.3.0"]):
-            with self.subTest(safe_version=safe_version):
+            with self.subTest(safe_version=safe_version, seed=self.seed):
                 self.assert_same_preimage_as_eip712_encoder(
                     build_safe_tx(self.random_generator, safe_version)  # type: ignore[arg-type]
                 )
@@ -730,6 +729,47 @@ class TestSafeTxHashSameAsEip712Encoder(unittest.TestCase):
                 self.assertEqual(
                     node_lookups, ["safe_version", "safe_nonce", "chain_id"]
                 )
+
+    def test_subclass_eip712_structured_data(self) -> None:
+        """A subclass that overrides `eip712_structured_data` gets the hash of its typed data"""
+
+        class SafeTxWithOtherDomain(SafeTx):
+            @property
+            def eip712_structured_data(self) -> dict[str, Any]:
+                structured_data = super().eip712_structured_data
+                structured_data["domain"]["verifyingContract"] = "0x" + "1" * 40
+                return structured_data
+
+        safe_tx = build_safe_tx(self.random_generator)
+        safe_tx_with_other_domain = SafeTxWithOtherDomain(
+            None,  # type: ignore[arg-type]
+            safe_tx.safe_address,
+            safe_tx.to,
+            safe_tx.value,
+            safe_tx.data,
+            safe_tx.operation,
+            safe_tx.safe_tx_gas,
+            safe_tx.base_gas,
+            safe_tx.gas_price,
+            safe_tx.gas_token,
+            safe_tx.refund_receiver,
+            safe_nonce=safe_tx.safe_nonce,
+            safe_version=safe_tx.safe_version,
+            chain_id=safe_tx.chain_id,
+        )
+        self.assertEqual(
+            safe_tx_with_other_domain.safe_tx_hash_preimage,
+            HexBytes(
+                b"".join(
+                    eip712.eip712_encode(
+                        safe_tx_with_other_domain.eip712_structured_data
+                    )
+                )
+            ),
+        )
+        self.assertNotEqual(
+            safe_tx_with_other_domain.safe_tx_hash, safe_tx.safe_tx_hash
+        )
 
     def test_eip712_encoder_is_only_used_for_other_values(self) -> None:
         """Common values do not use the EIP-712 encoder, other values do"""

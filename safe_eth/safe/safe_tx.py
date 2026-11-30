@@ -296,17 +296,19 @@ class SafeTx:
     def safe_tx_hash_preimage(self) -> HexBytes:
         """
         :return: EIP-712 preimage of the ``safeTxHash``. The Safe EIP-712 types are fixed,
-            so the values are encoded directly. Values the direct encoding does not take
-            go to the generic EIP-712 encoder
+            so the values are encoded directly. Values the direct encoding does not take,
+            and subclasses that override ``eip712_structured_data``, go to the generic
+            EIP-712 encoder
         """
         layout = _get_safe_tx_eip712_layout(self.safe_version)
         safe_nonce = self.safe_nonce
-        try:
-            return HexBytes(
-                self._encode_safe_tx_hash_preimage_directly(layout, safe_nonce)
-            )
-        except _NotEncodedByFastPath:
-            pass
+        if type(self).eip712_structured_data is SafeTx.eip712_structured_data:
+            try:
+                return HexBytes(
+                    self._encode_safe_tx_hash_preimage_directly(layout, safe_nonce)
+                )
+            except _NotEncodedByFastPath:
+                pass
         return HexBytes(b"".join(eip712_encode(self.eip712_structured_data)))
 
     @property
