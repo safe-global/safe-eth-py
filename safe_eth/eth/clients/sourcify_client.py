@@ -142,7 +142,7 @@ class SourcifyClient:
             try:
                 if chain_id == int(chain_id_value):
                     return True
-            except ValueError:
+            except (TypeError, ValueError):
                 continue
         return False
 
@@ -163,16 +163,38 @@ class SourcifyClient:
             )
         return chains
 
+    @staticmethod
+    def _get_object_field(data: dict[str, Any], field: str) -> dict[str, Any]:
+        """
+        :param data: JSON object of the response
+        :param field: Field that holds a JSON object or null
+        :return: Value of the field, empty if it is missing or null
+        :raises SourcifyConnectionError: If the field is not a JSON object
+        """
+        value = data.get(field) or {}
+        if not isinstance(value, dict):
+            raise SourcifyConnectionError(
+                f"Expected a JSON object in `{field}`, got {type(value).__name__}"
+            )
+        return value
+
     def _process_v2_contract_data(
         self, contract_data: dict[str, Any]
     ) -> ContractMetadata:
+        """
+        :raises SourcifyConnectionError: If a field does not have the expected type
+        """
         abi = contract_data.get("abi") or []
-        name = (contract_data.get("compilation") or {}).get("name")
-        if not name:
-            metadata = contract_data.get("metadata") or {}
-            values = list(
-                metadata.get("settings", {}).get("compilationTarget", {}).values()
+        if not isinstance(abi, list):
+            raise SourcifyConnectionError(
+                f"Expected a JSON list in `abi`, got {type(abi).__name__}"
             )
+        name = self._get_object_field(contract_data, "compilation").get("name")
+        if not name:
+            metadata = self._get_object_field(contract_data, "metadata")
+            settings = self._get_object_field(metadata, "settings")
+            compilation_target = self._get_object_field(settings, "compilationTarget")
+            values = list(compilation_target.values())
             name = values[0] if values else None
         # exact_match means full match (not partial); plain "match" means partial match
         partial_match = contract_data.get("match") != "exact_match"

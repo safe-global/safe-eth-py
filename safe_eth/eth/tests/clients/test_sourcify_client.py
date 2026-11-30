@@ -56,8 +56,25 @@ OTHER_NOT_FOUND_BODIES = (
 )
 # 200 bodies of the contract endpoint that are neither a match nor the "not verified"
 # answer
-UNEXPECTED_CONTRACT_BODIES = ("[]", '"ok"', "1", "null", "{}", '{"error": "Internal"}')
-CHAINS_BODY = json.dumps([{"chainId": 1, "name": "Ethereum Mainnet"}])
+UNEXPECTED_CONTRACT_BODIES = (
+    "[]",
+    '"ok"',
+    "1",
+    "null",
+    "{}",
+    '{"error": "Internal"}',
+    '{"match": "exact_match", "abi": "oops"}',
+    '{"match": "exact_match", "compilation": ["Safe"]}',
+    '{"match": "exact_match", "metadata": {"settings": "oops"}}',
+)
+# Entries with a chain id that is not a number are skipped
+CHAINS_BODY = json.dumps(
+    [
+        {"chainId": [1], "name": "Wrong chain id"},
+        {"chainId": "not a number", "name": "Wrong chain id"},
+        {"chainId": 1, "name": "Ethereum Mainnet"},
+    ]
+)
 # Status code returned by Sourcify, with a body that is not the "not verified" one, and
 # the exception the client must raise for it
 HTTP_ERROR_STATUS_EXCEPTIONS = (
@@ -167,6 +184,18 @@ class TestSourcifyClientRequest(unittest.TestCase):
         ):
             self.assertIsNone(
                 self.sourcify_client.get_contract_metadata(SAFE_CONTRACT_ADDRESS)
+            )
+
+        # Null nested fields mean the contract name is not known
+        no_name_body = json.dumps(
+            {"match": "exact_match", "abi": SAFE_ABI, "metadata": {"settings": None}}
+        )
+        with self.patch_session_get(
+            return_value=build_requests_response(200, no_name_body)
+        ):
+            self.assertEqual(
+                self.sourcify_client.get_contract_metadata(SAFE_CONTRACT_ADDRESS),
+                ContractMetadata(None, SAFE_ABI, False),
             )
 
     def test_get_contract_metadata_not_found(self):
