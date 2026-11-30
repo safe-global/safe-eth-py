@@ -78,7 +78,7 @@ class TransactionServiceApi(SafeBaseAPI):
             environment variable is used, ``10`` seconds by default
         :raises: EthereumNetworkNotSupported
         """
-        if api_key is None and base_url is None:
+        if api_key is None and not base_url:
             api_key = os.environ.get("SAFE_TRANSACTION_SERVICE_API_KEY")
         if request_timeout is None:
             request_timeout = int(

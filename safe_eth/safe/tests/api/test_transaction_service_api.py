@@ -396,6 +396,16 @@ class TestTransactionServiceAPIEnvironment(SimpleTestCase):
             )
             self.assertEqual(transaction_service_api.api_key, "custom-api-key")
 
+            # An empty base_url means the default Safe service, so the env API key is used
+            transaction_service_api = TransactionServiceApi(
+                EthereumNetwork.SEPOLIA, base_url=""
+            )
+            self.assertEqual(
+                transaction_service_api.base_url,
+                f"{TransactionServiceApi.TRANSACTION_SERVICE_BASE_URL}/sep",
+            )
+            self.assertEqual(transaction_service_api.api_key, "env-api-key")
+
         with mock.patch.dict(os.environ, clear=True):
             transaction_service_api = TransactionServiceApi(EthereumNetwork.SEPOLIA)
             self.assertIsNone(transaction_service_api.api_key)
