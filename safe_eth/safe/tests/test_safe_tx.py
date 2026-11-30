@@ -1,12 +1,25 @@
 import logging
+import random
+import unittest
+from collections.abc import Callable
+from typing import Any
+from unittest import mock
 
 from django.test import TestCase
 
 from eth_account import Account
+from eth_typing import ChecksumAddress
 from hexbytes import HexBytes
+from packaging.version import Version
 
-from ...eth.utils import get_empty_tx_params
+from ...eth import eip712
+from ...eth.utils import fast_to_checksum_address, get_empty_tx_params
+from ...util.tests.native_test_utils import (
+    assert_same_outcome_as_reference,
+    build_address_values,
+)
 from ...util.util import to_0x_hex_str
+from .. import safe_tx as safe_tx_module
 from ..enums import SafeOperationEnum
 from ..exceptions import NotEnoughSafeTransactionGas, SignaturesDataTooShort
 from ..multi_send import MultiSendOperation, MultiSendTx
@@ -468,3 +481,264 @@ class TestSafeTx(SafeTestCaseMixin, TestCase):
             safe_nonce,
         ).call()
         self.assertEqual(HexBytes(expected_hash), safe_tx_hash)
+
+
+SAFE_VERSIONS = (
+    "0.0.1",
+    "0.1.0",
+    "1.0.0",
+    "1.1.1",
+    "1.2.0",
+    "1.3.0",
+    "1.3.0+L2",
+    "1.4.1",
+    "1.5.0",
+)
+
+
+def build_safe_tx(
+    random_generator: random.Random, safe_version: str = "1.4.1"
+) -> SafeTx:
+    def random_address() -> ChecksumAddress:
+        return fast_to_checksum_address(random_generator.randbytes(20))
+
+    return SafeTx(
+        None,  # type: ignore[arg-type]
+        random_address(),
+        random_address(),
+        random_generator.getrandbits(96),
+        random_generator.randbytes(68),
+        1,
+        50000,
+        21000,
+        random_generator.getrandbits(64),
+        random_address(),
+        random_address(),
+        safe_nonce=random_generator.getrandbits(32),
+        safe_version=safe_version,
+        chain_id=11155111,
+    )
+
+
+def build_reference_eip712_structured_data(safe_tx: SafeTx) -> dict[str, Any]:
+    """
+    EIP-712 typed data of the Safe transaction, written out on its own so the tests do
+    not share the type definitions of `SafeTx`
+    """
+    safe_version = Version(safe_tx.safe_version)
+    base_gas_key = "baseGas" if safe_version >= Version("1.0.0") else "dataGas"
+    types: dict[str, list[dict[str, str]]] = {
+        "EIP712Domain": [{"name": "verifyingContract", "type": "address"}],
+        "SafeTx": [
+            {"name": "to", "type": "address"},
+            {"name": "value", "type": "uint256"},
+            {"name": "data", "type": "bytes"},
+            {"name": "operation", "type": "uint8"},
+            {"name": "safeTxGas", "type": "uint256"},
+            {"name": base_gas_key, "type": "uint256"},
+            {"name": "gasPrice", "type": "uint256"},
+            {"name": "gasToken", "type": "address"},
+            {"name": "refundReceiver", "type": "address"},
+            {"name": "nonce", "type": "uint256"},
+        ],
+    }
+    message = {
+        "to": safe_tx.to,
+        "value": safe_tx.value,
+        "data": safe_tx.data,
+        "operation": safe_tx.operation,
+        "safeTxGas": safe_tx.safe_tx_gas,
+        base_gas_key: safe_tx.base_gas,
+        "gasPrice": safe_tx.gas_price,
+        "gasToken": safe_tx.gas_token,
+        "refundReceiver": safe_tx.refund_receiver,
+        "nonce": safe_tx.safe_nonce,
+    }
+    domain: dict[str, Any] = {"verifyingContract": safe_tx.safe_address}
+    if safe_version >= Version("1.3.0"):
+        domain["chainId"] = safe_tx.chain_id
+        types["EIP712Domain"].insert(0, {"name": "chainId", "type": "uint256"})
+    return {
+        "types": types,
+        "primaryType": "SafeTx",
+        "domain": domain,
+        "message": message,
+    }
+
+
+def build_node_lookup(
+    node_lookups: list[str], name: str, value: Any
+) -> Callable[[], Any]:
+    """
+    :return: function that adds ``name`` to ``node_lookups`` and returns ``value``
+    """
+
+    def node_lookup() -> Any:
+        node_lookups.append(name)
+        return value
+
+    return node_lookup
+
+
+def get_safe_tx_hash_preimage(safe_tx: SafeTx) -> HexBytes:
+    return safe_tx.safe_tx_hash_preimage
+
+
+def get_safe_tx_hash_preimage_with_eip712_encoder(safe_tx: SafeTx) -> HexBytes:
+    return HexBytes(
+        b"".join(eip712.eip712_encode(build_reference_eip712_structured_data(safe_tx)))
+    )
+
+
+class TestSafeTxHashSameAsEip712Encoder(unittest.TestCase):
+    """The fast `safe_tx_hash_preimage` gives the result or error of the EIP-712 encoder"""
+
+    def setUp(self) -> None:
+        # The seed is in the subtest of each failure, to run the same values again
+        self.seed = random.randrange(2**32)
+        self.random_generator = random.Random(self.seed)
+
+    def assert_same_preimage_as_eip712_encoder(self, safe_tx: SafeTx) -> None:
+        assert_same_outcome_as_reference(
+            self,
+            get_safe_tx_hash_preimage,
+            get_safe_tx_hash_preimage_with_eip712_encoder,
+            safe_tx,
+        )
+
+    def test_eip712_structured_data(self) -> None:
+        """`eip712_structured_data` gives the same typed data as the reference"""
+        for safe_version in SAFE_VERSIONS:
+            safe_tx = build_safe_tx(self.random_generator, safe_version)
+            expected_structured_data = build_reference_eip712_structured_data(safe_tx)
+            expected_structured_data["message"]["dataGas"] = safe_tx.base_gas
+            with self.subTest(safe_version=safe_version, seed=self.seed):
+                self.assertEqual(
+                    safe_tx.eip712_structured_data, expected_structured_data
+                )
+
+    def test_random_safe_txs(self) -> None:
+        """Random transactions of every Safe version, also with checksummed, lowercase and uppercase addresses"""
+        for safe_version in SAFE_VERSIONS:
+            for _ in range(10):
+                safe_tx = build_safe_tx(self.random_generator, safe_version)
+                with self.subTest(safe_version=safe_version, seed=self.seed):
+                    self.assert_same_preimage_as_eip712_encoder(safe_tx)
+                    safe_tx.to = safe_tx.to.lower()  # type: ignore[assignment]
+                    safe_tx.gas_token = "0x" + safe_tx.gas_token[2:].upper()  # type: ignore[assignment]
+                    self.assert_same_preimage_as_eip712_encoder(safe_tx)
+
+    def test_edge_values(self) -> None:
+        """Values at the edge of their type, and values the fast path leaves to the EIP-712 encoder"""
+        address_values = build_address_values(
+            self.random_generator.randbytes(20), self.random_generator
+        ) + [
+            "0x" + "0" * 40,
+            "0x" + "1234567890" * 4,
+            fast_to_checksum_address("0x" + "abcdef" * 6 + "abcd"),
+            "0x" + "abcdef" * 6 + "abcd",
+            fast_to_checksum_address("0x" + "0" * 39 + "a"),
+        ]
+        uint256_values: list[Any] = [
+            0,
+            1,
+            2**256 - 1,
+            2**256,
+            -1,
+            True,
+            "5",
+            "0x05",
+            5.0,
+            None,
+        ]
+        values_by_field: dict[str, list[Any]] = {
+            "safe_address": address_values,
+            "to": address_values,
+            "gas_token": address_values,
+            "refund_receiver": address_values,
+            "value": uint256_values,
+            "safe_tx_gas": uint256_values,
+            "base_gas": uint256_values,
+            "gas_price": uint256_values,
+            "safe_nonce": uint256_values,
+            "chain_id": uint256_values,
+            "operation": [0, 1, 2, 255, 256, -1, True, "1", 1.0, None],
+            "data": [
+                b"",
+                self.random_generator.randbytes(1),
+                self.random_generator.randbytes(10_000),
+                HexBytes("0x1234"),
+                "0x1234",
+                "1234",
+                bytearray(b"1234"),
+                memoryview(b"1234"),
+                None,
+                1234,
+            ],
+        }
+        for field, values in values_by_field.items():
+            for value in values:
+                for safe_version in ("1.0.0", "1.4.1"):
+                    safe_tx = build_safe_tx(self.random_generator, safe_version)
+                    setattr(safe_tx, field, value)
+                    with self.subTest(
+                        field=field,
+                        value=value,
+                        safe_version=safe_version,
+                        seed=self.seed,
+                    ):
+                        self.assert_same_preimage_as_eip712_encoder(safe_tx)
+
+    def test_safe_versions(self) -> None:
+        """Short, pre-release, invalid and not `str` versions give the same result or error"""
+        for safe_version in ("1.3", "1.3.0-rc", "latest", "", None, ["1.3.0"]):
+            with self.subTest(safe_version=safe_version):
+                self.assert_same_preimage_as_eip712_encoder(
+                    build_safe_tx(self.random_generator, safe_version)  # type: ignore[arg-type]
+                )
+
+    def test_node_lookup_order(self) -> None:
+        """
+        Without them, the version, the nonce and the chain id are read from the node in
+        that order, with the direct encoding and with the EIP-712 encoder
+        """
+        for data in (b"1234", "0x1234"):
+            node_lookups: list[str] = []
+            ethereum_client = mock.MagicMock()
+            ethereum_client.get_chain_id.side_effect = build_node_lookup(
+                node_lookups, "chain_id", 1
+            )
+            safe_contract = mock.MagicMock()
+            safe_contract.functions.VERSION.return_value.call.side_effect = (
+                build_node_lookup(node_lookups, "safe_version", "1.4.1")
+            )
+            safe_contract.functions.nonce.return_value.call.side_effect = (
+                build_node_lookup(node_lookups, "safe_nonce", 5)
+            )
+            safe_tx = build_safe_tx(self.random_generator)
+            safe_tx.ethereum_client = ethereum_client
+            safe_tx._safe_version = safe_tx._safe_nonce = safe_tx._chain_id = None
+            safe_tx.data = data  # type: ignore[assignment]
+            with (
+                self.subTest(data=data),
+                mock.patch.object(
+                    SafeTx, "contract", new_callable=mock.PropertyMock
+                ) as contract,
+            ):
+                contract.return_value = safe_contract
+                self.assertEqual(len(safe_tx.safe_tx_hash), 32)
+                self.assertEqual(
+                    node_lookups, ["safe_version", "safe_nonce", "chain_id"]
+                )
+
+    def test_eip712_encoder_is_only_used_for_other_values(self) -> None:
+        """Common values do not use the EIP-712 encoder, other values do"""
+        safe_tx = build_safe_tx(self.random_generator)
+        with mock.patch.object(
+            safe_tx_module, "eip712_encode", wraps=eip712.eip712_encode
+        ) as eip712_encode:
+            self.assertEqual(len(safe_tx.safe_tx_hash), 32)
+            eip712_encode.assert_not_called()
+            safe_tx.data = "0x1234"  # type: ignore[assignment]
+            self.assertEqual(len(safe_tx.safe_tx_hash), 32)
+            eip712_encode.assert_called_once()

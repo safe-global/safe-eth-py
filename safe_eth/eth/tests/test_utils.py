@@ -1,6 +1,5 @@
 import array
 import os
-import random
 import unittest
 from typing import Any
 
@@ -13,6 +12,7 @@ from hexbytes import HexBytes
 
 from ...util.tests.native_test_utils import (
     assert_same_outcome_as_reference,
+    build_address_values,
     reference_keccak256,
 )
 from ..constants import SECPK1_N, SIGNATURE_R_MAX_VALUE, SIGNATURE_S_MAX_VALUE
@@ -248,52 +248,6 @@ class TestUtils(EthereumTestCaseMixin, TestCase):
         )
         self.assertEqual(SIGNATURE_R_MAX_VALUE, SECPK1_N - 1)
         self.assertEqual(SIGNATURE_S_MAX_VALUE, SECPK1_N // 2)
-
-
-class StrSubclass(str):
-    pass
-
-
-def build_address_values(address_bytes: bytes) -> list:
-    """
-    The same address in every form, and invalid values built from it
-    """
-    lowercase_hex = address_bytes.hex()
-    checksum_address = to_checksum_address(address_bytes)
-    position = random.randrange(40)
-    return [
-        address_bytes,
-        HexBytes(address_bytes),
-        bytearray(address_bytes),
-        memoryview(address_bytes),
-        "0x" + lowercase_hex,
-        "0X" + lowercase_hex.upper(),
-        lowercase_hex,
-        checksum_address,
-        checksum_address.lower(),
-        checksum_address[2:],
-        "0x" + checksum_address[2:].swapcase(),
-        StrSubclass(checksum_address),
-        int.from_bytes(address_bytes, "big"),
-        # 2 bytes per item: the number of items is not the number of bytes
-        array.array("H", address_bytes),
-        array.array("H", address_bytes * 2),
-        # Invalid values
-        address_bytes[:19],
-        address_bytes + b"\x00",
-        checksum_address.encode(),
-        "0x" + lowercase_hex[:39],
-        "0x" + lowercase_hex + "0",
-        " " + checksum_address,
-        "0x" + lowercase_hex[:position] + "g" + lowercase_hex[position + 1 :],
-        "0x" + lowercase_hex[:position] + "\u0661" + lowercase_hex[position + 1 :],
-        "0x" + lowercase_hex[:position] + "\ud800" + lowercase_hex[position + 1 :],
-        "",
-        "0x",
-        None,
-        1.0,
-        [address_bytes],
-    ]
 
 
 def reference_bytes_to_checksum_address(value: Any) -> ChecksumAddress:
