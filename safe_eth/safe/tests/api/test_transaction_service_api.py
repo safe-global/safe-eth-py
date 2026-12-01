@@ -365,7 +365,7 @@ class TestTransactionServiceAPIEnvironment(SimpleTestCase):
     # SAFE_TRANSACTION_SERVICE_API_KEY is not set
 
     def test_constructor_reads_environment_variables(self):
-        """Explicit args win over env vars, env vars win over the defaults, and the env API key is not used with a custom base_url."""
+        """Explicit args win over env vars, env vars win over the defaults, and the env API key is only used on the Safe Transaction Service host."""
         with mock.patch.dict(
             os.environ,
             {
@@ -405,6 +405,27 @@ class TestTransactionServiceAPIEnvironment(SimpleTestCase):
                 f"{TransactionServiceApi.TRANSACTION_SERVICE_BASE_URL}/sep",
             )
             self.assertEqual(transaction_service_api.api_key, "env-api-key")
+
+            # A base_url on the Safe Transaction Service host, e.g. for a chain missing in
+            # NETWORK_SHORTNAME, uses the env API key
+            transaction_service_api = TransactionServiceApi(
+                EthereumNetwork.SEPOLIA,
+                base_url=f"{TransactionServiceApi.TRANSACTION_SERVICE_BASE_URL}/new-chain",
+            )
+            self.assertEqual(transaction_service_api.api_key, "env-api-key")
+
+            # Same host with another scheme, or a host that only starts like it, is not the Safe service
+            for not_safe_base_url in (
+                "http://api.safe.global/tx-service/sep",
+                "https://api.safe.global.attacker.example/tx-service/sep",
+                "https://attacker.example/api.safe.global/tx-service/sep",
+                "https://api.safe.global@attacker.example/tx-service/sep",
+            ):
+                with self.subTest(base_url=not_safe_base_url):
+                    transaction_service_api = TransactionServiceApi(
+                        EthereumNetwork.SEPOLIA, base_url=not_safe_base_url
+                    )
+                    self.assertIsNone(transaction_service_api.api_key)
 
         with mock.patch.dict(os.environ, clear=True):
             transaction_service_api = TransactionServiceApi(EthereumNetwork.SEPOLIA)
