@@ -139,7 +139,8 @@ Interaction with the Safe Transaction Service API to manage Safes, transactions,
 To use the default Transaction Service, you need an API key. You can set this API key either as an environment variable
 or pass it directly to the constructor using the `api_key` parameter. To obtain your API key, create an account on the
 Safe Developer Portal at https://developer.safe.global. Additionally, you can choose to use a custom service by setting
-the `base_url` parameter, the API key may not be required.
+the `base_url` parameter, the API key may not be required. The environment variable is only used when `base_url` is on the Safe
+Transaction Service host (`https://api.safe.global`), pass `api_key` if another service needs one.
 
 .. code-block:: bash
 

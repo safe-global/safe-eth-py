@@ -1,7 +1,7 @@
 import logging
 import os
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from eth_typing import ChecksumAddress, Hash32, HexStr
 from eth_utils import to_checksum_address
@@ -64,12 +64,38 @@ class TransactionServiceApi(SafeBaseAPI):
         network: EthereumNetwork,
         ethereum_client: EthereumClient | None = None,
         base_url: str | None = None,
-        api_key: str | None = os.environ.get("SAFE_TRANSACTION_SERVICE_API_KEY"),
-        request_timeout: int = int(
-            os.environ.get("SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT", 10)
-        ),
+        api_key: str | None = None,
+        request_timeout: int | None = None,
     ):
+        """
+        :param network: Network for the transaction service
+        :param ethereum_client:
+        :param base_url: If a custom transaction service is used
+        :param api_key: Api key of authenticated Safe services. If not provided and the base url
+            is on the Safe Transaction Service host, ``SAFE_TRANSACTION_SERVICE_API_KEY``
+            environment variable is used. It is never sent to other hosts unless provided here
+        :param request_timeout: If not provided, ``SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT``
+            environment variable is used, ``10`` seconds by default
+        :raises: EthereumNetworkNotSupported
+        """
+        if request_timeout is None:
+            request_timeout = int(
+                os.environ.get("SAFE_TRANSACTION_SERVICE_REQUEST_TIMEOUT") or 10
+            )
         super().__init__(network, ethereum_client, base_url, api_key, request_timeout)
+        if self.api_key is None and self._is_safe_transaction_service_url(
+            self.base_url
+        ):
+            self.api_key = os.environ.get("SAFE_TRANSACTION_SERVICE_API_KEY")
+
+    @classmethod
+    def _is_safe_transaction_service_url(cls, url: str) -> bool:
+        parsed_url = urlparse(url)
+        safe_transaction_service_url = urlparse(cls.TRANSACTION_SERVICE_BASE_URL)
+        return (
+            parsed_url.scheme == safe_transaction_service_url.scheme
+            and parsed_url.hostname == safe_transaction_service_url.hostname
+        )
 
     def _get_url_by_network(self, network: EthereumNetwork) -> str | None:
         network_short_name = self.NETWORK_SHORTNAME.get(network)
