@@ -1,6 +1,8 @@
-from functools import cached_property
-from typing import Any, NoReturn
+import re
+from functools import cached_property, lru_cache
+from typing import Any, NamedTuple, NoReturn
 
+import safe_eth_native
 from eth_account import Account
 from eth_typing import ChecksumAddress
 from hexbytes import HexBytes
@@ -12,10 +14,10 @@ from web3.types import BlockIdentifier, Nonce, TxParams, Wei
 from safe_eth.eth import EthereumClient
 from safe_eth.eth.constants import NULL_ADDRESS
 from safe_eth.eth.contracts import get_safe_contract
-from safe_eth.eth.eip712 import eip712_encode
+from safe_eth.eth.eip712 import eip712_encode, hash_type
 from safe_eth.eth.ethereum_client import TxSpeed
 
-from ..eth.utils import fast_keccak
+from ..eth.utils import fast_is_checksum_address
 from ..util.util import to_0x_hex_str
 from .enums import SafeOperationLike
 from .exceptions import (
@@ -40,6 +42,101 @@ from .exceptions import (
 )
 from .safe_signature import SafeSignature
 from .signatures import signature_to_bytes
+
+_MAX_UINT8 = 2**8 - 1
+_MAX_UINT256 = 2**256 - 1
+_HEX_ADDRESS_PATTERN = re.compile(r"0x[0-9a-fA-F]{40}")
+
+
+def _build_safe_tx_eip712_types(
+    base_gas_key: str, has_chain_id: bool
+) -> dict[str, list[dict[str, str]]]:
+    domain_fields = [{"name": "verifyingContract", "type": "address"}]
+    if has_chain_id:
+        domain_fields.insert(0, {"name": "chainId", "type": "uint256"})
+    return {
+        "EIP712Domain": domain_fields,
+        "SafeTx": [
+            {"name": "to", "type": "address"},
+            {"name": "value", "type": "uint256"},
+            {"name": "data", "type": "bytes"},
+            {"name": "operation", "type": "uint8"},
+            {"name": "safeTxGas", "type": "uint256"},
+            {"name": base_gas_key, "type": "uint256"},
+            {"name": "gasPrice", "type": "uint256"},
+            {"name": "gasToken", "type": "address"},
+            {"name": "refundReceiver", "type": "address"},
+            {"name": "nonce", "type": "uint256"},
+        ],
+    }
+
+
+class _SafeTxEip712Layout(NamedTuple):
+    base_gas_key: str
+    has_chain_id: bool
+    domain_type_hash: bytes
+    safe_tx_type_hash: bytes
+
+
+def _get_safe_tx_eip712_layout(safe_version: str) -> _SafeTxEip712Layout:
+    if isinstance(safe_version, str):
+        return _get_cached_safe_tx_eip712_layout(safe_version)
+    # Other values skip the cache, so they raise the error of `Version`, not "unhashable"
+    return _build_safe_tx_eip712_layout(safe_version)
+
+
+def _build_safe_tx_eip712_layout(safe_version: str) -> _SafeTxEip712Layout:
+    """
+    :return: EIP-712 layout of the version. Safes < 1.0.0 call the base gas field
+        ``dataGas``, and Safes >= 1.3.0 have the ``chainId`` in the domain
+    """
+    version = Version(safe_version)
+    base_gas_key = "baseGas" if version >= Version("1.0.0") else "dataGas"
+    has_chain_id = version >= Version("1.3.0")
+    types = _build_safe_tx_eip712_types(base_gas_key, has_chain_id)
+    return _SafeTxEip712Layout(
+        base_gas_key,
+        has_chain_id,
+        hash_type("EIP712Domain", types),
+        hash_type("SafeTx", types),
+    )
+
+
+_get_cached_safe_tx_eip712_layout = lru_cache(maxsize=32)(_build_safe_tx_eip712_layout)
+
+
+class _NotEncodedByFastPath(Exception):
+    """A value the generic EIP-712 encoder has to handle, to keep its result or error"""
+
+
+def _encode_uint_word(value: Any, max_value: int = _MAX_UINT256) -> bytes:
+    if type(value) is int and 0 <= value <= max_value:
+        return value.to_bytes(32, "big")
+    raise _NotEncodedByFastPath
+
+
+def _encode_address_word(value: Any) -> bytes:
+    """
+    :return: the address as a 32 bytes word, for the address formats the ABI encoder
+        takes: 20 bytes, or ``0x`` and 40 hex characters, lowercase, uppercase or with
+        a valid checksum
+    """
+    if isinstance(value, bytes) and len(value) == 20:
+        return bytes(12) + bytes(value)
+    if isinstance(value, str) and _HEX_ADDRESS_PATTERN.fullmatch(value):
+        hex_address = value[2:]
+        if hex_address in (
+            hex_address.lower(),
+            hex_address.upper(),
+        ) or fast_is_checksum_address(value):
+            return bytes(12) + bytes.fromhex(hex_address)
+    raise _NotEncodedByFastPath
+
+
+def _hash_bytes_word(value: Any) -> bytes:
+    if isinstance(value, bytes):
+        return safe_eth_native.keccak256(value)
+    raise _NotEncodedByFastPath
 
 
 class SafeTx:
@@ -139,26 +236,8 @@ class SafeTx:
 
     @property
     def eip712_structured_data(self) -> dict[str, Any]:
-        safe_version = Version(self.safe_version)
-
-        # Safes >= 1.0.0 Renamed `baseGas` to `dataGas`
-        base_gas_key = "baseGas" if safe_version >= Version("1.0.0") else "dataGas"
-
-        types = {
-            "EIP712Domain": [{"name": "verifyingContract", "type": "address"}],
-            "SafeTx": [
-                {"name": "to", "type": "address"},
-                {"name": "value", "type": "uint256"},
-                {"name": "data", "type": "bytes"},
-                {"name": "operation", "type": "uint8"},
-                {"name": "safeTxGas", "type": "uint256"},
-                {"name": base_gas_key, "type": "uint256"},
-                {"name": "gasPrice", "type": "uint256"},
-                {"name": "gasToken", "type": "address"},
-                {"name": "refundReceiver", "type": "address"},
-                {"name": "nonce", "type": "uint256"},
-            ],
-        }
+        layout = _get_safe_tx_eip712_layout(self.safe_version)
+        base_gas_key = layout.base_gas_key
         message = {
             "to": self.to,
             "value": self.value,
@@ -174,26 +253,70 @@ class SafeTx:
         }
 
         payload: dict[str, Any] = {
-            "types": types,
+            "types": _build_safe_tx_eip712_types(base_gas_key, layout.has_chain_id),
             "primaryType": "SafeTx",
             "domain": {"verifyingContract": self.safe_address},
             "message": message,
         }
-
-        # Enable chainId from v1.3.0 onwards
-        if safe_version >= Version("1.3.0"):
+        if layout.has_chain_id:
             payload["domain"]["chainId"] = self.chain_id
-            types["EIP712Domain"].insert(0, {"name": "chainId", "type": "uint256"})
 
         return payload
 
+    def _encode_safe_tx_hash_preimage_directly(
+        self, layout: _SafeTxEip712Layout, safe_nonce: int
+    ) -> bytes:
+        """
+        :raises _NotEncodedByFastPath: for a value the direct encoding does not take
+        """
+        domain_words = [layout.domain_type_hash]
+        if layout.has_chain_id:
+            domain_words.append(_encode_uint_word(self.chain_id))
+        domain_words.append(_encode_address_word(self.safe_address))
+        safe_tx_words = [
+            layout.safe_tx_type_hash,
+            _encode_address_word(self.to),
+            _encode_uint_word(self.value),
+            _hash_bytes_word(self.data),
+            _encode_uint_word(self.operation, _MAX_UINT8),
+            _encode_uint_word(self.safe_tx_gas),
+            _encode_uint_word(self.base_gas),
+            _encode_uint_word(self.gas_price),
+            _encode_address_word(self.gas_token),
+            _encode_address_word(self.refund_receiver),
+            _encode_uint_word(safe_nonce),
+        ]
+        return (
+            b"\x19\x01"
+            + safe_eth_native.keccak256(b"".join(domain_words))
+            + safe_eth_native.keccak256(b"".join(safe_tx_words))
+        )
+
     @property
     def safe_tx_hash_preimage(self) -> HexBytes:
+        """
+        :return: EIP-712 preimage of the ``safeTxHash``. The Safe EIP-712 types are fixed,
+            so the values are encoded directly. Values the direct encoding does not take,
+            and an ``eip712_structured_data`` overridden by a subclass or replaced on
+            ``SafeTx``, go to the generic EIP-712 encoder
+        """
+        if (
+            type(self).eip712_structured_data
+            is _SAFE_TX_EIP712_STRUCTURED_DATA_PROPERTY
+        ):
+            layout = _get_safe_tx_eip712_layout(self.safe_version)
+            safe_nonce = self.safe_nonce
+            try:
+                return HexBytes(
+                    self._encode_safe_tx_hash_preimage_directly(layout, safe_nonce)
+                )
+            except _NotEncodedByFastPath:
+                pass
         return HexBytes(b"".join(eip712_encode(self.eip712_structured_data)))
 
     @property
     def safe_tx_hash(self) -> HexBytes:
-        return HexBytes(fast_keccak(self.safe_tx_hash_preimage))
+        return HexBytes(safe_eth_native.keccak256(self.safe_tx_hash_preimage))
 
     @property
     def signers(self) -> list[str]:
@@ -424,3 +547,6 @@ class SafeTx:
             self.signatures = SafeSignature.export_signatures(filtered_tx_signatures)
             return True
         return False
+
+
+_SAFE_TX_EIP712_STRUCTURED_DATA_PROPERTY = SafeTx.eip712_structured_data
