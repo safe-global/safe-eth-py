@@ -300,7 +300,10 @@ class SafeTx:
             and an ``eip712_structured_data`` overridden by a subclass or replaced on
             ``SafeTx``, go to the generic EIP-712 encoder
         """
-        if type(self).eip712_structured_data is _SAFE_TX_EIP712_STRUCTURED_DATA:
+        if (
+            type(self).eip712_structured_data
+            is _SAFE_TX_EIP712_STRUCTURED_DATA_PROPERTY
+        ):
             layout = _get_safe_tx_eip712_layout(self.safe_version)
             safe_nonce = self.safe_nonce
             try:
@@ -546,4 +549,4 @@ class SafeTx:
         return False
 
 
-_SAFE_TX_EIP712_STRUCTURED_DATA = SafeTx.eip712_structured_data
+_SAFE_TX_EIP712_STRUCTURED_DATA_PROPERTY = SafeTx.eip712_structured_data
