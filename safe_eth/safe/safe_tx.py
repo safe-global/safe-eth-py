@@ -297,12 +297,12 @@ class SafeTx:
         """
         :return: EIP-712 preimage of the ``safeTxHash``. The Safe EIP-712 types are fixed,
             so the values are encoded directly. Values the direct encoding does not take,
-            and subclasses that override ``eip712_structured_data``, go to the generic
-            EIP-712 encoder
+            and an ``eip712_structured_data`` overridden by a subclass or replaced on
+            ``SafeTx``, go to the generic EIP-712 encoder
         """
-        layout = _get_safe_tx_eip712_layout(self.safe_version)
-        safe_nonce = self.safe_nonce
-        if type(self).eip712_structured_data is SafeTx.eip712_structured_data:
+        if type(self).eip712_structured_data is _SAFE_TX_EIP712_STRUCTURED_DATA:
+            layout = _get_safe_tx_eip712_layout(self.safe_version)
+            safe_nonce = self.safe_nonce
             try:
                 return HexBytes(
                     self._encode_safe_tx_hash_preimage_directly(layout, safe_nonce)
@@ -544,3 +544,6 @@ class SafeTx:
             self.signatures = SafeSignature.export_signatures(filtered_tx_signatures)
             return True
         return False
+
+
+_SAFE_TX_EIP712_STRUCTURED_DATA = SafeTx.eip712_structured_data

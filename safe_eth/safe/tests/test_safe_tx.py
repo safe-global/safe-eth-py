@@ -770,6 +770,52 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
             safe_tx_with_other_domain.safe_tx_hash, safe_tx.safe_tx_hash
         )
 
+    def test_subclass_eip712_structured_data_without_safe_lookups(self) -> None:
+        """
+        A subclass whose typed data does not use the Safe version or nonce gets its
+        hash with no version, nonce or Ethereum client
+        """
+        typed_data = build_reference_eip712_structured_data(
+            build_safe_tx(self.random_generator)
+        )
+
+        class SafeTxWithOwnTypedData(SafeTx):
+            @property
+            def eip712_structured_data(self) -> dict[str, Any]:
+                return typed_data
+
+        safe_tx = build_safe_tx(self.random_generator)
+        safe_tx_with_own_typed_data = SafeTxWithOwnTypedData(
+            None,  # type: ignore[arg-type]
+            safe_tx.safe_address,
+            safe_tx.to,
+            safe_tx.value,
+            safe_tx.data,
+            safe_tx.operation,
+            safe_tx.safe_tx_gas,
+            safe_tx.base_gas,
+            safe_tx.gas_price,
+            safe_tx.gas_token,
+            safe_tx.refund_receiver,
+        )
+        self.assertEqual(
+            safe_tx_with_own_typed_data.safe_tx_hash,
+            HexBytes(eip712.eip712_encode_hash(typed_data)),
+        )
+
+    def test_replaced_eip712_structured_data(self) -> None:
+        """An `eip712_structured_data` replaced on `SafeTx` is used for the hash"""
+        typed_data = build_reference_eip712_structured_data(
+            build_safe_tx(self.random_generator)
+        )
+        safe_tx = build_safe_tx(self.random_generator)
+        with mock.patch.object(
+            SafeTx, "eip712_structured_data", property(lambda _: typed_data)
+        ):
+            self.assertEqual(
+                safe_tx.safe_tx_hash, HexBytes(eip712.eip712_encode_hash(typed_data))
+            )
+
     def test_eip712_encoder_is_only_used_for_other_values(self) -> None:
         """Common values do not use the EIP-712 encoder, other values do"""
         safe_tx = build_safe_tx(self.random_generator)
