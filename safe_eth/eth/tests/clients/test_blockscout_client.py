@@ -165,6 +165,62 @@ class TestBlockscoutClientProcessResponse(unittest.TestCase):
                     BlockscoutClient._process_response(status_code, "{}")
 
 
+class TestBlockscoutClientProcessContractMetadata(unittest.TestCase):
+    @staticmethod
+    def build_contract_data(implementations: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "name": "GnosisSafeProxy",
+            "abi": safe_proxy_abi_mock,
+            "implementations": implementations,
+        }
+
+    def test_process_contract_metadata_implementation_formats(self):
+        """
+        The implementation address is read from `address_hash` on Blockscout v8.1
+        and newer, and from `address` on v8.0 and older. v8.1 returns both
+        """
+        implementations_by_version = {
+            "v9.0.0": [{"address_hash": SAFE_PROXY_IMPLEMENTATION_ADDRESS}],
+            "v8.1.0": [
+                {
+                    "address_hash": SAFE_PROXY_IMPLEMENTATION_ADDRESS,
+                    "address": SAFE_PROXY_IMPLEMENTATION_ADDRESS,
+                }
+            ],
+            "v6.9.0": [{"address": SAFE_PROXY_IMPLEMENTATION_ADDRESS}],
+        }
+        for version, implementations in implementations_by_version.items():
+            with self.subTest(version=version):
+                contract_metadata = BlockscoutClient._process_contract_metadata(
+                    self.build_contract_data(implementations)
+                )
+                self.assertEqual(
+                    contract_metadata.implementation, SAFE_PROXY_IMPLEMENTATION_ADDRESS
+                )
+                self.assertEqual(contract_metadata.name, "GnosisSafeProxy")
+                self.assertEqual(contract_metadata.abi, safe_proxy_abi_mock)
+
+    def test_process_contract_metadata_without_implementation(self):
+        """
+        A contract that is not a proxy has no implementation, and neither has one
+        whose implementation address cannot be read
+        """
+        for implementations in ([], [{"name": "SafeL2"}]):
+            with self.subTest(implementations=implementations):
+                contract_metadata = BlockscoutClient._process_contract_metadata(
+                    self.build_contract_data(implementations)
+                )
+                self.assertIsNone(contract_metadata.implementation)
+
+    def test_process_contract_metadata_without_abi(self):
+        """
+        A response without ABI has no metadata to store
+        """
+        self.assertIsNone(
+            BlockscoutClient._process_contract_metadata({"name": "GnosisSafeProxy"})
+        )
+
+
 class TestBlockscoutClientRequest(unittest.TestCase):
     def setUp(self):
         self.blockscout_client = BlockscoutClient(

@@ -282,7 +282,26 @@ class BlockscoutClient:
             return self._process_response(response.status_code, response.text)
 
     @staticmethod
+    def _get_implementation_address(
+        implementations: list[dict[str, Any]],
+    ) -> str | None:
+        """
+        Return the implementation address of a proxy, `None` if there is none
+
+        Blockscout v8.1 and newer return it as `address_hash`, v8.0 and older as
+        `address`. v8.1 returns both, so `address_hash` is read first
+
+        :param implementations:
+        :return:
+        """
+        if not implementations:
+            return None
+        implementation = implementations[0]
+        return implementation.get("address_hash") or implementation.get("address")
+
+    @classmethod
     def _process_contract_metadata(
+        cls,
         contract_data: dict[str, Any],
     ) -> ContractMetadata | None:
         """
@@ -298,7 +317,7 @@ class BlockscoutClient:
                 name,
                 abi,
                 False,
-                implementations[0]["address_hash"] if implementations else None,
+                cls._get_implementation_address(implementations),
             )
         return None
 
