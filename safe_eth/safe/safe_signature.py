@@ -8,7 +8,6 @@ from typing import (
     ClassVar,
     Protocol,
     Self,
-    TypeVar,
     cast,
     runtime_checkable,
 )
@@ -92,9 +91,6 @@ def uint_to_address(value: int) -> ChecksumAddress:
     return fast_to_checksum_address(
         decode_abi(["address"], encoded_without_padding_bytes)[0]
     )
-
-
-TSafeSignature = TypeVar("TSafeSignature", bound="SafeSignatureBase")
 
 
 @runtime_checkable
