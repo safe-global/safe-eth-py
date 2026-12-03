@@ -225,7 +225,8 @@ class EtherscanClientV2:
         ```
         """
         url = urljoin(cls.BASE_API_V2_URL, "v2/chainlist")
-        response = requests.get(url)  # noqa: S113  # TODO: add a timeout
+        request_timeout = int(os.environ.get("ETHERSCAN_CLIENT_REQUEST_TIMEOUT", "10"))
+        response = requests.get(url, timeout=request_timeout)
         if response.ok:
             return response.json().get("result", [])
         return []

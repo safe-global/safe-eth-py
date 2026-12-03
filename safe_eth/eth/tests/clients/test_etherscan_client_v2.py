@@ -290,6 +290,26 @@ class TestEtherscanClientV2(TestCase):
         except ETHERSCAN_TRANSIENT_ERRORS as exc:
             self.skipTest(f"Etherscan not available: {exc}")
 
+    def test_get_supported_networks_timeout(self):
+        """The chainlist request uses the client timeout, so a silent server cannot block it."""
+        with (
+            mock.patch.object(
+                requests, "get", side_effect=requests.exceptions.Timeout
+            ) as get_mock,
+            self.assertRaises(requests.exceptions.Timeout),
+        ):
+            EtherscanClientV2.get_supported_networks()
+        self.assertEqual(get_mock.call_args.kwargs["timeout"], 10)
+
+        with (
+            mock.patch.dict(os.environ, {"ETHERSCAN_CLIENT_REQUEST_TIMEOUT": "3"}),
+            mock.patch.object(
+                requests, "get", return_value=mock.MagicMock(ok=False)
+            ) as get_mock,
+        ):
+            self.assertEqual(EtherscanClientV2.get_supported_networks(), [])
+        self.assertEqual(get_mock.call_args.kwargs["timeout"], 3)
+
     @pytest.mark.flaky(reruns=5, reruns_delay=5)
     def test_is_supported_network(self):
         self.assertTrue(EtherscanClientV2.is_supported_network(EthereumNetwork.GNOSIS))
