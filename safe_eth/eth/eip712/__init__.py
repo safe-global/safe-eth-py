@@ -1,5 +1,5 @@
 """
-Based on https://github.com/jvinet/eip712, adjustments by https://github.com/uxio0
+Based on https://github.com/jvinet/eip712, adjustments by https://github.com/uxio0.
 
 Routines for EIP712 encoding and signing.
 
@@ -61,8 +61,10 @@ def _remove_array_suffix(type_name: str) -> str:
 
 class _TypedDataEncoder:
     """
-    Encoder for the structs in ``types``. The dependencies, definition and hash of
-    each struct type are computed once, and reused for every instance of the struct.
+    Encoder for the structs in ``types``.
+
+    The dependencies, definition and hash of each struct type are computed once, and
+    reused for every instance of the struct.
     """
 
     def __init__(self, types: _StructTypes) -> None:
@@ -72,9 +74,7 @@ class _TypedDataEncoder:
         self._type_hashes: dict[str, Hash32] = {}
 
     def _get_referenced_types(self, type_name: str) -> list[str]:
-        """
-        :return: type of each field of ``type_name`` without array suffix
-        """
+        """Return the type of each field of ``type_name`` without array suffix."""
         if type_name not in self._referenced_types:
             self._referenced_types[type_name] = [
                 _remove_array_suffix(field["type"]) for field in self.types[type_name]
@@ -96,6 +96,8 @@ class _TypedDataEncoder:
 
     def find_type_dependencies(self, primary_type: str) -> list[str]:
         """
+        Find the struct types ``primary_type`` depends on.
+
         :return: ``primary_type`` and every struct type it references, directly or
             not, in depth-first order
         """
@@ -140,6 +142,8 @@ class _TypedDataEncoder:
 
     def _encode_field(self, name: str, typ: str, value: Any) -> bytes:
         """
+        Encode one field of a struct.
+
         :return: 32 bytes word with the ABI encoding of the value, or its hash for
             structs, arrays, ``bytes`` and ``string``
         """
@@ -214,8 +218,9 @@ def hash_struct(primary_type: str, data: dict[str, Any], types: _StructTypes) ->
 
 def eip712_encode(typed_data: dict[str, Any]) -> tuple[bytes, Hash32, Hash32]:
     """
-    Given a dict of structured data and types, return a 3-element tuple of
-    the encoded, signable data.
+    Encode a dict of structured data and types as signable data.
+
+    Return a 3-element tuple of the encoded, signable data.
 
       0: The magic & version (0x1901)
       1: The encoded types
@@ -247,6 +252,8 @@ def eip712_encode(typed_data: dict[str, Any]) -> tuple[bytes, Hash32, Hash32]:
 
 def eip712_encode_hash(typed_data: dict[str, Any]) -> Hash32:
     """
+    Hash the EIP712 encoded signable data.
+
     :param typed_data: EIP712 structured data and types
     :return: Keccak256 hash of encoded signable data
     """

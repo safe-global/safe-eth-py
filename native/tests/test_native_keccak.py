@@ -19,7 +19,7 @@ GIL_RELEASE_MIN_LENGTH = 2048
 
 class TestKeccak256(unittest.TestCase):
     def test_known_answers(self):
-        """Keccak team ShortMsgKAT_256 vectors, every byte aligned message length from 0 to 255 bytes"""
+        """Keccak team ShortMsgKAT_256 vectors, every byte aligned message length from 0 to 255 bytes."""
         known_answers = list(load_keccak_256_known_answers())
         self.assertEqual(len(known_answers), 256)
         for message, expected_digest in known_answers:
@@ -27,7 +27,7 @@ class TestKeccak256(unittest.TestCase):
                 self.assertEqual(safe_eth_native.keccak256(message), expected_digest)
 
     def test_ethereum_vectors(self):
-        """Digests used across the Ethereum tooling (eth-hash, solidity selectors)"""
+        """Digests used across the Ethereum tooling (eth-hash, solidity selectors)."""
         for message, expected_digest_hex in (
             (b"", "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"),
             (
@@ -50,10 +50,11 @@ class TestKeccak256(unittest.TestCase):
 
     def test_every_length_matches_pycryptodome(self):
         """
-        Lengths from 0 to several blocks, so every padding position and the block
-        boundaries are covered, plus the lengths around the GIL release threshold
+        Hash lengths from 0 to several blocks and around the GIL release threshold.
+
+        Every padding position and the block boundaries are covered.
         """
-        lengths = list(range(0, KECCAK_256_RATE * 5 + 2)) + [
+        lengths = list(range(KECCAK_256_RATE * 5 + 2)) + [
             GIL_RELEASE_MIN_LENGTH - 1,
             GIL_RELEASE_MIN_LENGTH,
             GIL_RELEASE_MIN_LENGTH + 1,
@@ -66,7 +67,7 @@ class TestKeccak256(unittest.TestCase):
             )
 
     def test_long_messages(self):
-        """Messages of several MiB, hashed without the GIL"""
+        """Messages of several MiB, hashed without the GIL."""
         for message in (
             b"\x00" * (1 << 20),
             bytes(range(256)) * 8192,
@@ -77,7 +78,7 @@ class TestKeccak256(unittest.TestCase):
             )
 
     def test_threads(self):
-        """Hashing from several threads at once, under and over the GIL release threshold"""
+        """Hashing from several threads at once, under and over the GIL release threshold."""
         messages = [os.urandom(length) for length in (32, 1000, 4096, 100_000) * 50]
         expected_digests = [reference_keccak256(message) for message in messages]
         with ThreadPoolExecutor(max_workers=8) as executor:
@@ -85,22 +86,24 @@ class TestKeccak256(unittest.TestCase):
         self.assertEqual(digests, expected_digests)
 
     def test_bytes_subclass(self):
-        """`bytes` subclasses like `HexBytes` are accepted"""
+        """`bytes` subclasses like `HexBytes` are accepted."""
         message = BytesSubclass(b"message")
         self.assertEqual(
             safe_eth_native.keccak256(message), reference_keccak256(b"message")
         )
 
     def test_return_type(self):
-        """The digest is 32 `bytes`"""
+        """The digest is 32 `bytes`."""
         digest = safe_eth_native.keccak256(b"")
         self.assertIs(type(digest), bytes)
         self.assertEqual(len(digest), 32)
 
     def test_byte_buffers(self):
         """
-        Buffers give the digest of their raw bytes, like pysha3 and `hashlib`, whatever
-        their item format, also for unaligned views (pysha3 unaligned tests)
+        Buffers give the digest of their raw bytes, like pysha3 and `hashlib`.
+
+        This holds whatever their item format, also for unaligned views (pysha3
+        unaligned tests).
         """
         for length in (
             0,
@@ -142,8 +145,10 @@ class TestKeccak256(unittest.TestCase):
 
     def test_bytearray_changed_by_other_threads(self):
         """
-        Hashing a `bytearray` that other threads write to and try to resize never crashes
-        and always returns a digest. A resize fails with `BufferError` while it is hashed
+        Hash a `bytearray` that other threads write to and try to resize.
+
+        It never crashes and always returns a digest. A resize fails with `BufferError`
+        while it is hashed.
         """
         shared_data = bytearray(os.urandom(GIL_RELEASE_MIN_LENGTH * 50))
         stop_event = threading.Event()
@@ -175,9 +180,11 @@ class TestKeccak256(unittest.TestCase):
 
     def test_buffer_rewritten_by_other_threads_is_hashed_whole(self):
         """
-        Other threads replace the whole content of a `bytearray` while it is hashed, directly
-        or through a `memoryview`: each digest is the one of a full content, never of a mix
-        of two (the case that matters on free-threaded Python)
+        Other threads replace the whole content of a `bytearray` while it is hashed.
+
+        They write it directly or through a `memoryview`: each digest is the one of a
+        full content, never of a mix of two (the case that matters on free-threaded
+        Python).
         """
         first_content = os.urandom(GIL_RELEASE_MIN_LENGTH * 50)
         second_content = os.urandom(len(first_content))
@@ -222,7 +229,7 @@ class TestKeccak256(unittest.TestCase):
                 self.assertLessEqual(digests, expected_digests)
 
     def test_rejects_other_types(self):
-        """Text must be encoded first, and other objects without a buffer are rejected"""
+        """Text must be encoded first, and other objects without a buffer are rejected."""
         for value in ("text", None, 1, [1, 2], object()):
             with self.subTest(value=value), self.assertRaises(TypeError):
                 safe_eth_native.keccak256(value)

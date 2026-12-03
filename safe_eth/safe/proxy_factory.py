@@ -1,6 +1,7 @@
 import secrets
 from abc import ABC, ABCMeta
 from collections.abc import Callable
+from typing import ClassVar
 
 from eth_abi.packed import encode_packed
 from eth_account.signers.local import LocalAccount
@@ -35,12 +36,14 @@ from safe_eth.safe.safe_deployments import default_safe_deployments
 
 class ProxyFactory(ContractBase, metaclass=ABCMeta):
     # Mapping of Safe version strings to their corresponding ProxyFactory implementation classes
-    _VERSION_MAPPING: dict[str, type["ProxyFactory"]] = {}
+    _VERSION_MAPPING: ClassVar[dict[str, type["ProxyFactory"]]] = {}
     # Cached on the instance: a cache on the method would keep every instance alive
     _proxy_creation_code: bytes | None = None
     _proxy_runtime_code: bytes | None = None
 
-    def __new__(cls, *args, version: str = "1.5.0", **kwargs) -> "ProxyFactory":
+    def __new__(  # noqa: PYI034
+        cls, *args, version: str = "1.5.0", **kwargs
+    ) -> "ProxyFactory":
         if cls is not ProxyFactory:
             return super().__new__(cls)
 
@@ -54,6 +57,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
     ) -> "ProxyFactory":
         """
         Create a ProxyFactory instance from a deployed factory address.
+
         Automatically detects the correct version based on the address.
 
         :param factory_address: The address of the deployed ProxyFactory contract
@@ -99,7 +103,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy Proxy Factory contract
+        Deploy Proxy Factory contract.
 
         :param ethereum_client:
         :param deployer_account: Ethereum Account
@@ -116,6 +120,8 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
 
     def get_proxy_creation_code(self) -> bytes:
         """
+        Get the creation code of the Proxy.
+
         :return: Creation code used for the Proxy deployment.
             With this it is easily possible to calculate predicted address.
         """
@@ -127,6 +133,8 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
 
     def get_proxy_runtime_code(self) -> bytes:
         """
+        Get the runtime code of the Proxy.
+
         :return: Runtime code of a deployed Proxy. For v1.4.1 onwards the method is not available, so `None`
             will be returned
         """
@@ -150,7 +158,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
 
     def check_proxy_code(self, address: ChecksumAddress) -> bool:
         """
-        Check if proxy bytecode matches any of the deployed by the supported Proxy Factories
+        Check if proxy bytecode matches one deployed by the supported Proxy Factories.
 
         :param address: Ethereum address to check
         :return: ``True`` if proxy is valid, ``False`` otherwise
@@ -188,7 +196,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         nonce: int | None = None,
     ) -> EthereumTxSent:
         """
-        Common logic for `createProxy` and `createProxyWithNonce`
+        Run the common logic for `createProxy` and `createProxyWithNonce`.
 
         :param deployer_account:
         :param deploy_fn:
@@ -197,7 +205,6 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         :param nonce:
         :return: EthereumTxSent
         """
-
         tx_params = self.ethereum_client.build_tx_params(
             from_address=deployer_account.address,
             gas=gas,
@@ -222,7 +229,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         nonce: int | None = None,
     ) -> EthereumTxSent:
         """
-        Deploy proxy contract via ProxyFactory using `createProxy` function (CREATE opcode)
+        Deploy proxy contract via ProxyFactory `createProxy` function (CREATE opcode).
 
         :param deployer_account: Ethereum account
         :param master_copy: Address the proxy will point at
@@ -246,7 +253,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         chain_specific: bool = False,
     ) -> ChecksumAddress:
         """
-        Calculate proxy address for calling deploy_proxy_contract_with_nonce
+        Calculate proxy address for calling deploy_proxy_contract_with_nonce.
 
         :param master_copy:
         :param initializer:
@@ -254,7 +261,6 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         :param chain_specific: Calculate chain specific address (to prevent same address in other chains)
         :return:
         """
-
         if chain_specific:
             salt_nonce_encoded = fast_keccak(
                 encode_packed(
@@ -293,7 +299,7 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         is_l2: bool = False,
     ) -> EthereumTxSent:
         """
-        Deploy proxy contract via Proxy Factory using `createProxyWithNonce` (CREATE2 opcode)
+        Deploy proxy contract via Proxy Factory `createProxyWithNonce` (CREATE2 opcode).
 
         :param deployer_account: Ethereum account
         :param master_copy: Address the proxy will point at
@@ -306,7 +312,6 @@ class ProxyFactory(ContractBase, metaclass=ABCMeta):
         :param is_l2: L2 deployment function
         :return: EthereumTxSent
         """
-
         function = self.get_deploy_function(chain_specific, is_l2)
         salt_nonce = salt_nonce if salt_nonce is not None else secrets.randbits(256)
         create_proxy_fn = function(master_copy, initializer, salt_nonce)
@@ -334,11 +339,14 @@ class ProxyFactoryV130(ProxyFactory):
 class ProxyFactoryCompatibilityAdapter(ProxyFactory, ABC):
     """
     Adapter for Safe Proxy Factory contracts v1.4.1 and later.
+
     Overrides some methods to handle API changes in newer contract versions.
     """
 
     def get_proxy_runtime_code(self) -> bytes:
         """
+        Get the runtime code of the Proxy, not available from v1.4.1 onwards.
+
         :return: From v1.4.1 onwards the method is not available
         :raises: NotImplementedError
         """
@@ -348,6 +356,8 @@ class ProxyFactoryCompatibilityAdapter(ProxyFactory, ABC):
 
     def deploy_proxy_contract(self, *args, **kwargs):
         """
+        Deploy a proxy with ``createProxy``, not available from v1.4.1 onwards.
+
         .. deprecated:: ``createProxy`` function was deprecated in v1.4.1, use ``deploy_proxy_contract_with_nonce``
 
         :param args:

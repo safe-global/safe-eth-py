@@ -223,13 +223,15 @@ class TestEnsClientCache(TestCase):
 
     def test_query_by_domain_hash_does_not_cache_errors(self):
         for error in (OSError(), self._response(ok=False)):
-            with self.subTest(error=error):
-                with mock.patch.object(
+            with (
+                self.subTest(error=error),
+                mock.patch.object(
                     Session, "post", side_effect=[error, self._response()]
-                ) as post_mock:
-                    ens_client = EnsClient(config=self.config)
-                    self.assertIsNone(ens_client.query_by_domain_hash(self.domain_hash))
-                    self.assertEqual(
-                        ens_client.query_by_domain_hash(self.domain_hash), "gnosis"
-                    )
-                    self.assertEqual(post_mock.call_count, 2)
+                ) as post_mock,
+            ):
+                ens_client = EnsClient(config=self.config)
+                self.assertIsNone(ens_client.query_by_domain_hash(self.domain_hash))
+                self.assertEqual(
+                    ens_client.query_by_domain_hash(self.domain_hash), "gnosis"
+                )
+                self.assertEqual(post_mock.call_count, 2)

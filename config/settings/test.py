@@ -1,6 +1,6 @@
-from .base import *  # noqa
+from .base import *
 
-INSTALLED_APPS += ("safe_eth.eth.django.tests",)  # noqa
+INSTALLED_APPS += ("safe_eth.eth.django.tests",)
 
 SECRET_KEY = "testtest"
 DEBUG = True

@@ -7,14 +7,16 @@ from django.utils.text import smart_split, unescape_string_literal
 
 class AdvancedAdminSearchMixin:
     """
-    Use database indexes when using exact search instead
-    of converting everything to text before searching
+    Use database indexes when using exact search.
+
+    It avoids converting everything to text before searching.
     """
 
     def get_search_results(self, request, queryset, search_term):
         """
-        Return a tuple containing a queryset to implement the search
-        and a boolean indicating if the results may contain duplicates.
+        Return a tuple containing a queryset to implement the search and a boolean.
+
+        The boolean says if the results may contain duplicates.
 
         This function was modified from Django original get_search_results
         to allow `exact` search that uses database indexes
@@ -36,7 +38,7 @@ class AdvancedAdminSearchMixin:
             prev_field = None
             for path_part in lookup_fields:
                 if path_part == "pk":
-                    path_part = opts.pk.name
+                    path_part = opts.pk.name  # noqa: PLW2901
                 try:
                     field = opts.get_field(path_part)
                 except FieldDoesNotExist:
@@ -60,7 +62,7 @@ class AdvancedAdminSearchMixin:
             term_queries = []
             for bit in smart_split(search_term):
                 if bit.startswith(('"', "'")) and bit[0] == bit[-1]:
-                    bit = unescape_string_literal(bit)
+                    bit = unescape_string_literal(bit)  # noqa: PLW2901
 
                 valid_queries = []
                 for orm_lookup in orm_lookups:

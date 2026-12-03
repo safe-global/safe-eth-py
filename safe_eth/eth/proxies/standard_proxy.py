@@ -7,7 +7,7 @@ from .proxy import Proxy
 
 class StandardProxy(Proxy):
     """
-    Standard proxy implementation, following EIP-1967
+    Standard proxy implementation, following EIP-1967.
 
     https://eips.ethereum.org/EIPS/eip-1967
     """
@@ -31,6 +31,8 @@ class StandardProxy(Proxy):
         self, block_identifier: BlockIdentifier | None = "latest"
     ) -> ChecksumAddress:
         """
+        Get the address of the logic contract.
+
         :param block_identifier:
         :return: address of the logic contract that this proxy delegates to or the beacon contract
                  the proxy relies on (fallback)
@@ -48,6 +50,8 @@ class StandardProxy(Proxy):
         self, block_identifier: BlockIdentifier | None = "latest"
     ) -> ChecksumAddress:
         """
+        Get the admin address of the proxy.
+
         :param block_identifier:
         :return: address that is allowed to upgrade the logic contract address for the proxy (optional)
         """

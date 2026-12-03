@@ -2,7 +2,7 @@ import json
 import os
 import time
 from collections.abc import MutableMapping
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import urljoin
 
 import aiohttp
@@ -27,29 +27,31 @@ class EtherscanRateLimitError(EtherscanClientException):
 
 class EtherscanDailyRateLimitError(EtherscanRateLimitError):
     """
-    Daily quota of the API key, or the shared free quota of the chain, is used. It is
-    not retried, as it only resets later.
+    Daily quota of the API key, or the shared free quota of the chain, is used.
+
+    It is not retried, as it only resets later.
     """
 
 
 class EtherscanTemporaryError(EtherscanClientException):
     """
-    Etherscan could not answer this time (timeout or server too busy). The same query
-    can work later.
+    Etherscan could not answer this time (timeout or server too busy).
+
+    The same query can work later.
     """
 
 
 class EtherscanConnectionError(EtherscanClientException, ConnectionError):
     """
-    Etherscan could not be reached, or its response could not be decoded. It is also
-    a builtin ``ConnectionError``, so callers that catch connection errors catch it.
+    Etherscan could not be reached, or its response could not be decoded.
+
+    It is also a builtin ``ConnectionError``, so callers that catch connection errors
+    catch it.
     """
 
 
 class EtherscanHttpError(EtherscanClientException):
-    """
-    Etherscan answered with a non ok HTTP status code other than the rate limit one.
-    """
+    """Etherscan answered with a non ok HTTP status, other than the rate limit one."""
 
     def __init__(self, status_code: int):
         self.status_code = status_code
@@ -64,7 +66,7 @@ class EtherscanClientV2:
     """
 
     BASE_API_V2_URL = "https://api.etherscan.io"
-    HTTP_HEADERS: MutableMapping[str, str | bytes] = {
+    HTTP_HEADERS: ClassVar[MutableMapping[str, str | bytes]] = {
         "User-Agent": "curl/7.77.0",
     }
     # Error meaning the request was fine but Etherscan has nothing indexed for the
@@ -84,7 +86,7 @@ class EtherscanClientV2:
         network: EthereumNetwork,
         api_key: str | None = None,
         request_timeout: int = int(
-            os.environ.get("ETHERSCAN_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("ETHERSCAN_CLIENT_REQUEST_TIMEOUT", "10")
         ),
     ):
         self.api_key = api_key
@@ -103,6 +105,8 @@ class EtherscanClientV2:
     @staticmethod
     def _build_http_error(status_code: int) -> EtherscanClientException:
         """
+        Build the exception for a not ok HTTP status code.
+
         :param status_code: Status code of a not ok HTTP response
         :return: Exception matching the status code
         """
@@ -115,6 +119,8 @@ class EtherscanClientV2:
         cls, response_json: Any
     ) -> dict[str, Any] | list[Any] | str | None:
         """
+        Return the ``result`` of an Etherscan response, or raise its error.
+
         Etherscan answers with HTTP 200 for errors too, they are encoded in the payload:
         ``status`` is ``"0"`` and ``result`` holds the error message.
 
@@ -170,6 +176,8 @@ class EtherscanClientV2:
         self, url: str, retry: bool = True
     ) -> dict[str, Any] | list[Any] | str | None:
         """
+        Request ``url`` and return the ``result`` of the response.
+
         :param url: Url to request
         :param retry: If ``True``, wait and try again when the rate limit is reached,
             up to 3 attempts
@@ -194,7 +202,7 @@ class EtherscanClientV2:
     @classmethod
     def get_supported_networks(cls) -> list[dict[str, Any]]:
         """
-        Fetches a list of supported networks by the Etherscan API v2.
+        Fetch a list of supported networks by the Etherscan API v2.
 
         :return: List of supported networks, or empty list if request fails.
 
@@ -217,7 +225,7 @@ class EtherscanClientV2:
         ```
         """
         url = urljoin(cls.BASE_API_V2_URL, "v2/chainlist")
-        response = requests.get(url)
+        response = requests.get(url)  # noqa: S113  # TODO: add a timeout
         if response.ok:
             return response.json().get("result", [])
         return []
@@ -225,7 +233,7 @@ class EtherscanClientV2:
     @classmethod
     def is_supported_network(cls, network: EthereumNetwork) -> bool:
         """
-        Checks if a given Ethereum network is supported by the Etherscan API v2.
+        Check if a given Ethereum network is supported by the Etherscan API v2.
 
         :param network: The Ethereum network to check.
         :return: `True` if the network is supported; `False` otherwise.
@@ -237,6 +245,8 @@ class EtherscanClientV2:
 
     def get_base_url(self) -> str | None:
         """
+        Get the block explorer url of the client network.
+
         :param network: The Ethereum network to check.
         :return: Base url for the current network
         """
@@ -288,10 +298,13 @@ class EtherscanClientV2:
                 result["ABI"] = None
 
             return result
+        return None
 
     def get_contract_source_code(self, contract_address: str, retry: bool = True):
         """
-        Get source code for a contract. Source code query also returns:
+        Get source code for a contract.
+
+        Source code query also returns:
 
             - ContractName: "",
             - CompilerVersion: "",
@@ -336,9 +349,9 @@ class AsyncEtherscanClientV2(EtherscanClientV2):
         network: EthereumNetwork,
         api_key: str | None = None,
         request_timeout: int = int(
-            os.environ.get("ETHERSCAN_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("ETHERSCAN_CLIENT_REQUEST_TIMEOUT", "10")
         ),
-        max_requests: int = int(os.environ.get("ETHERSCAN_CLIENT_MAX_REQUESTS", 100)),
+        max_requests: int = int(os.environ.get("ETHERSCAN_CLIENT_MAX_REQUESTS", "100")),
     ):
         super().__init__(network, api_key, request_timeout)
         self.async_session = aiohttp.ClientSession(
@@ -348,9 +361,7 @@ class AsyncEtherscanClientV2(EtherscanClientV2):
     async def _async_do_request(
         self, url: str
     ) -> dict[str, Any] | list[Any] | str | None:
-        """
-        Async version of _do_request
-        """
+        """Async version of _do_request."""
         with wrap_http_exceptions(url, EtherscanConnectionError):
             async with self.async_session.get(
                 url, timeout=aiohttp.ClientTimeout(total=self.request_timeout)
@@ -364,8 +375,9 @@ class AsyncEtherscanClientV2(EtherscanClientV2):
         contract_address: str,
     ):
         """
-        Asynchronous version of get_contract_source_code
-        Does not implement retries
+        Asynchronous version of get_contract_source_code.
+
+        It does not implement retries.
 
         :param contract_address:
         """

@@ -77,16 +77,12 @@ class AiohttpResponseMock:
 
 class TestBlockscoutClientConfiguration(unittest.TestCase):
     def test_not_supported_network(self):
-        """
-        A network with no Blockscout instance and not served by the PRO API is rejected
-        """
+        """Reject a network with no Blockscout instance and no PRO API support."""
         with self.assertRaises(BlockScoutConfigurationProblem):
             BlockscoutClient(EthereumNetwork.MAINNET)
 
     def test_pro_api_network_needs_api_key(self):
-        """
-        A network only served by the PRO API is rejected when no API key is provided
-        """
+        """Reject a network only served by the PRO API when no API key is given."""
         for api_key in (None, ""):
             with self.subTest(api_key=api_key):
                 with self.assertRaisesRegex(
@@ -100,8 +96,9 @@ class TestBlockscoutClientConfiguration(unittest.TestCase):
 
     def test_pro_api_network_url(self):
         """
-        A network only served by the PRO API uses the multichain url, and the API key
-        goes in the Authorization header, not in the url
+        A network only served by the PRO API uses the multichain url.
+
+        The API key goes in the Authorization header, not in the url.
         """
         blockscout_client = BlockscoutClient(EthereumNetwork.GNOSIS, api_key="test-key")
         self.assertEqual(
@@ -114,8 +111,9 @@ class TestBlockscoutClientConfiguration(unittest.TestCase):
 
     def test_instance_network_url(self):
         """
-        A network with its own Blockscout instance uses the instance url, and the API
-        key is never sent to it
+        A network with its own Blockscout instance uses the instance url.
+
+        The API key is never sent to it.
         """
         blockscout_client = BlockscoutClient(
             EthereumNetwork.CELO_MAINNET, api_key="test-key"
@@ -130,9 +128,7 @@ class TestBlockscoutClientConfiguration(unittest.TestCase):
 
 class TestBlockscoutClientProcessResponse(unittest.TestCase):
     def test_process_response(self):
-        """
-        A successful response is decoded
-        """
+        """A successful response is decoded."""
         self.assertEqual(
             BlockscoutClient._process_response(200, '{"name": "GnosisSafe"}'),
             {"name": "GnosisSafe"},
@@ -140,8 +136,10 @@ class TestBlockscoutClientProcessResponse(unittest.TestCase):
 
     def test_process_response_not_found(self):
         """
-        HTTP 404 with the Blockscout "Not found" body means there is no verified
-        contract for the address. Any other 404 is an error
+        Return None for an HTTP 404 with the Blockscout "Not found" body.
+
+        That body means there is no verified contract for the address. Any other 404
+        is an error.
         """
         self.assertIsNone(BlockscoutClient._process_response(404, NOT_FOUND_BODY))
         self.assertIsNone(
@@ -156,13 +154,13 @@ class TestBlockscoutClientProcessResponse(unittest.TestCase):
                 self.assertEqual(ctx.exception.status_code, 404)
 
     def test_process_response_http_errors(self):
-        """
-        Any other non ok status raises its exception
-        """
+        """Any other non ok status raises its exception."""
         for status_code, exception_class in HTTP_ERROR_STATUS_EXCEPTIONS:
-            with self.subTest(status_code=status_code):
-                with self.assertRaises(exception_class):
-                    BlockscoutClient._process_response(status_code, "{}")
+            with (
+                self.subTest(status_code=status_code),
+                self.assertRaises(exception_class),
+            ):
+                BlockscoutClient._process_response(status_code, "{}")
 
 
 class TestBlockscoutClientRequest(unittest.TestCase):
@@ -175,26 +173,25 @@ class TestBlockscoutClientRequest(unittest.TestCase):
         return mock.patch.object(self.blockscout_client.http_session, "get", **kwargs)
 
     def test_get_contract_metadata_not_found(self):
-        """
-        No verified contract for the address returns None
-        """
+        """No verified contract for the address returns None."""
         with self.patch_session_get(
             return_value=build_requests_response(404, NOT_FOUND_BODY)
         ):
             self.assertIsNone(self.blockscout_client.get_contract_metadata("0x01"))
 
     def test_get_contract_metadata_http_error(self):
-        """
-        A non ok status is raised through the sync transport
-        """
-        with self.patch_session_get(return_value=build_requests_response(401, "{}")):
-            with self.assertRaises(BlockscoutApiKeyError):
-                self.blockscout_client.get_contract_metadata("0x01")
+        """A non ok status is raised through the sync transport."""
+        with (
+            self.patch_session_get(return_value=build_requests_response(401, "{}")),
+            self.assertRaises(BlockscoutApiKeyError),
+        ):
+            self.blockscout_client.get_contract_metadata("0x01")
 
     def test_get_contract_metadata_connection_error(self):
         """
-        Connection errors and a response that is not JSON are raised as
-        BlockscoutConnectionError, without the API key in the message
+        Raise BlockscoutConnectionError on connection errors and non JSON responses.
+
+        The API key is not in the message.
         """
         with self.patch_session_get(side_effect=requests.ConnectionError):
             with self.assertRaises(BlockscoutConnectionError) as ctx:
@@ -222,9 +219,7 @@ class TestAsyncBlockscoutClientRequest(unittest.IsolatedAsyncioTestCase):
         return mock.patch.object(self.blockscout_client.async_session, "get", **kwargs)
 
     async def test_async_session_headers(self):
-        """
-        The aiohttp session sends the API key to the PRO API only
-        """
+        """The aiohttp session sends the API key to the PRO API only."""
         self.assertEqual(
             self.blockscout_client.async_session.headers["Authorization"],
             "Bearer test-key",
@@ -238,9 +233,7 @@ class TestAsyncBlockscoutClientRequest(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_async_get_contract_metadata_not_found(self):
-        """
-        No verified contract for the address returns None
-        """
+        """No verified contract for the address returns None."""
         with self.patch_session_get(
             return_value=AiohttpResponseMock(404, NOT_FOUND_BODY)
         ):
@@ -249,18 +242,15 @@ class TestAsyncBlockscoutClientRequest(unittest.IsolatedAsyncioTestCase):
             )
 
     async def test_async_get_contract_metadata_http_error(self):
-        """
-        A non ok status is raised through the async transport
-        """
-        with self.patch_session_get(return_value=AiohttpResponseMock(401, "{}")):
-            with self.assertRaises(BlockscoutApiKeyError):
-                await self.blockscout_client.async_get_contract_metadata("0x01")
+        """A non ok status is raised through the async transport."""
+        with (
+            self.patch_session_get(return_value=AiohttpResponseMock(401, "{}")),
+            self.assertRaises(BlockscoutApiKeyError),
+        ):
+            await self.blockscout_client.async_get_contract_metadata("0x01")
 
     async def test_async_get_contract_metadata_connection_error(self):
-        """
-        A timeout and a response that is not JSON are raised as
-        BlockscoutConnectionError
-        """
+        """Raise a timeout and a non JSON response as BlockscoutConnectionError."""
         with self.patch_session_get(side_effect=asyncio.TimeoutError):
             with self.assertRaises(BlockscoutConnectionError) as ctx:
                 await self.blockscout_client.async_get_contract_metadata("0x01")
@@ -300,8 +290,9 @@ class TestBlockscoutClient(unittest.TestCase):
     @pytest.mark.flaky(reruns=5, reruns_delay=5)
     def test_blockscout_client_wrong_api_key(self):
         """
-        The PRO API rejects a wrong key, and the client raises instead of returning
-        None
+        The PRO API rejects a wrong key.
+
+        The client raises instead of returning None.
         """
         blockscout_client = BlockscoutClient(
             EthereumNetwork.GNOSIS, api_key="proapi_wrong"

@@ -15,7 +15,7 @@ from safe_eth.eth.utils import get_empty_tx_params
 
 
 class ExtensibleFallbackHandler(ContractBase, metaclass=ABCMeta):
-    def __new__(
+    def __new__(  # noqa: PYI034
         cls, *args, version: str = "1.5.0", **kwargs
     ) -> "ExtensibleFallbackHandler":
         if cls is not ExtensibleFallbackHandler:
@@ -33,7 +33,7 @@ class ExtensibleFallbackHandler(ContractBase, metaclass=ABCMeta):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy Extensible Fallback Handler contract
+        Deploy Extensible Fallback Handler contract.
 
         :param ethereum_client:
         :param deployer_account: Ethereum Account

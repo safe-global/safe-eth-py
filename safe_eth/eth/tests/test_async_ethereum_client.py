@@ -47,8 +47,9 @@ _MANAGER_ATTRS = frozenset(("erc20", "erc721", "tracing", "batch_call_manager"))
 
 class SyncCallProxy:
     """
-    Drive an ``AsyncEthereumClient`` (or one of its managers) synchronously: an
-    attribute ``foo`` resolves to ``async_foo`` run on ``loop`` when that coroutine
+    Drive an ``AsyncEthereumClient`` (or one of its managers) synchronously.
+
+    An attribute ``foo`` resolves to ``async_foo`` run on ``loop`` when that coroutine
     exists, otherwise to the plain (synchronous) attribute.
     """
 

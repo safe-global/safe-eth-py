@@ -245,8 +245,10 @@ class TestERC20Module(EthereumTestCaseMixin, TestCase):
 
     def _get_balances_with_failed_calls(self):
         """
-        Shared body: when ``batch_call_same_function`` returns a reverted call (raw
-        bytes) for one token, its balance defaults to 0. The patch is applied by the
+        Shared body of the balances tests with failed calls.
+
+        When ``batch_call_same_function`` returns a reverted call (raw bytes) for one
+        token, its balance defaults to 0. The patch is applied by the
         caller so that the sync and async suites can target their own batch method.
         """
         account_address = Account.create().address
@@ -753,9 +755,10 @@ class TestTracingManager(EthereumTestCaseMixin, TestCase):
 
     def test_trace_transaction_unknown_tx(self):
         """
-        A tx unknown to the node (the node returns `null`) raises `TraceNotFound`,
-        also when it is part of a batch. It is also a `Web3RPCError` and a
-        `ValueError`, which callers already catch for node errors
+        A tx unknown to the node (the node returns `null`) raises `TraceNotFound`.
+
+        The same holds when it is part of a batch. It is also a `Web3RPCError` and a
+        `ValueError`, which callers already catch for node errors.
         """
         tx_hash = self.send_ether(Account.create().address, 7)
         self.assertEqual(
@@ -1428,8 +1431,10 @@ def offchain_lookup_node():
 
 class TestTransportExceptions(TestCase):
     """
-    Reaching an unreachable node must raise exceptions from this library, never the
-    ones from the HTTP library. The node url does not resolve, so no node is needed.
+    Reaching an unreachable node must raise exceptions from this library.
+
+    Never the ones from the HTTP library. The node url does not resolve, so no node is
+    needed.
     """
 
     def setUp(self):
@@ -1465,11 +1470,13 @@ class TestTransportExceptions(TestCase):
         self.assertIsNotNone(ctx.exception.__cause__)
 
     def test_batch_call_custom_response_not_ok(self):
-        with self.build_not_ok_response_mock():
-            with self.assertRaises(EthereumClientConnectionException):
-                self.ethereum_client.batch_call_manager.batch_call_custom(
-                    self.batch_call_payloads
-                )
+        with (
+            self.build_not_ok_response_mock(),
+            self.assertRaises(EthereumClientConnectionException),
+        ):
+            self.ethereum_client.batch_call_manager.batch_call_custom(
+                self.batch_call_payloads
+            )
 
     def test_erc20_get_info(self):
         with self.assertRaises(InvalidERC20Info) as ctx:
@@ -1482,11 +1489,13 @@ class TestTransportExceptions(TestCase):
         # the batch request itself to be reached
         payload = [{"id": 0, "jsonrpc": "2.0", "method": "eth_call", "params": []}]
 
-        with mock.patch.object(
-            Erc20Manager, "_build_info_payload", return_value=payload
-        ) as build_info_payload_mock:
-            with self.assertRaises(InvalidERC20Info) as ctx:
-                self.ethereum_client.erc20.get_info(Account.create().address)
+        with (
+            mock.patch.object(
+                Erc20Manager, "_build_info_payload", return_value=payload
+            ) as build_info_payload_mock,
+            self.assertRaises(InvalidERC20Info) as ctx,
+        ):
+            self.ethereum_client.erc20.get_info(Account.create().address)
 
         build_info_payload_mock.assert_called_once()
         self.assertIsNotNone(ctx.exception.__cause__)
@@ -1536,9 +1545,9 @@ class TestEthereumClientConstruction(TestCase):
         with (
             offchain_lookup_node(),
             mock.patch("web3.eth.eth.handle_offchain_lookup") as handle_offchain_lookup,
+            self.assertRaises(OffchainLookup),
         ):
-            with self.assertRaises(OffchainLookup):
-                erc20.functions.decimals().call()
+            erc20.functions.decimals().call()
 
         handle_offchain_lookup.assert_not_called()
 
@@ -1572,10 +1581,11 @@ class TestEthereumClientConstruction(TestCase):
 
 def remove_fields_not_in_mock(node_value: Any, mock_value: Any) -> Any:
     """
-    Remove from ``node_value`` the dict keys that ``mock_value`` does not have, at
-    any depth. The mainnet node is behind a proxy with several upstreams, and each
-    node client returns a different set of optional trace fields. The fields in the
-    mock are still checked: a missing or different one makes the comparison fail.
+    Remove from ``node_value`` the dict keys that ``mock_value`` does not have.
+
+    Keys are removed at any depth. The mainnet node is behind a proxy with several
+    upstreams, and each node client returns a different set of optional trace fields.
+    The fields in the mock are still checked: a missing or different one makes the comparison fail.
     """
     if isinstance(node_value, dict) and isinstance(mock_value, dict):
         return {

@@ -11,9 +11,7 @@ from safe_eth.util.util import to_0x_hex_str
 
 
 class EnsClient:
-    """
-    Resolves Ethereum Name Service domains using ``thegraph`` API
-    """
+    """Resolves Ethereum Name Service domains using ``thegraph`` API."""
 
     CACHE_SIZE = 4096  # Domain labels kept for ``query_by_domain_hash``
 
@@ -37,7 +35,7 @@ class EnsClient:
     def __init__(self, config: Config):
         self.config = config
         self.request_timeout = int(
-            os.environ.get("ENS_CLIENT_REQUEST_TIMEOUT", 5)
+            os.environ.get("ENS_CLIENT_REQUEST_TIMEOUT", "5")
         )  # Seconds
         self.request_session = requests.Session()
         # Cached on the instance: a cache on the method would keep every instance alive
@@ -46,9 +44,7 @@ class EnsClient:
         )
 
     def is_available(self) -> bool:
-        """
-        :return: True if service is available, False if it's down
-        """
+        """Return True if service is available, False if it's down."""
         query = {"query": "{ __schema { queryType { name } } }"}
         try:
             response = self.request_session.post(
@@ -61,6 +57,8 @@ class EnsClient:
     @staticmethod
     def domain_hash_to_hex_str(domain_hash: HexStr | bytes | int) -> HexStr:
         """
+        Convert a domain hash to a hex string.
+
         :param domain_hash:
         :return: Domain hash as an hex string of 66 chars (counting with 0x), padding with zeros if needed
         """
@@ -70,6 +68,8 @@ class EnsClient:
 
     def _query_by_domain_hash(self, domain_hash_str: HexStr) -> str | None:
         """
+        Query the ENS subgraph for the label of ``domain_hash_str``.
+
         :raises OSError: if the request fails or the response is not ok, so the
             result is not cached
         """
@@ -109,7 +109,9 @@ class EnsClient:
 
     def query_by_domain_hash(self, domain_hash: HexStr | bytes | int) -> str | None:
         """
-        Get domain label from domain_hash (keccak of domain name without the TLD, don't confuse with namehash)
+        Get domain label from domain_hash.
+
+        domain_hash is the keccak of domain name without the TLD (don't confuse with namehash),
         used for ENS ERC721 token_id. Use another method for caching purposes (use same parameter type)
 
         :param domain_hash: keccak of domain name without the TLD, don't confuse with namehash. E.g. For
@@ -124,6 +126,8 @@ class EnsClient:
 
     def query_by_account(self, account: str) -> list[dict[str, Any]] | None:
         """
+        Get the ENS domains registered by ``account``.
+
         :param account: ethereum account to search for ENS registered addresses
         :return: None if there's a problem or not found, otherwise example of dictionary returned:
         {

@@ -49,9 +49,7 @@ class SafeCreate2Tx(NamedTuple):
 
 
 class SafeCreate2TxBuilder:
-    """
-    Helper to create Safes using Safe's Proxy Factory with CREATE2
-    """
+    """Helper to create Safes using Safe's Proxy Factory with CREATE2."""
 
     def __init__(
         self,
@@ -60,6 +58,8 @@ class SafeCreate2TxBuilder:
         proxy_factory_address: ChecksumAddress,
     ):
         """
+        Set the contracts used to build the Safe CREATE2 txs.
+
         :param w3: Web3 instance
         :param master_copy_address: `Safe` master copy address
         :param proxy_factory_address: `Safe Proxy Factory` address
@@ -97,6 +97,8 @@ class SafeCreate2TxBuilder:
         fixed_creation_cost: int | None = None,
     ) -> SafeCreate2Tx:
         """
+        Build the tx to deploy a Safe with CREATE2.
+
         :param owners: Owners of the Safe
         :param threshold: Minimum number of users required to operate the Safe
         :param fallback_handler: Handler for fallback calls to the Safe
@@ -108,7 +110,6 @@ class SafeCreate2TxBuilder:
         :param fixed_creation_cost: Fixed creation cost of Safe (Wei)
         :return: SafeCreate2Tx with all the data for execution
         """
-
         assert 0 < threshold <= len(owners)
         fallback_handler = fallback_handler or NULL_ADDRESS
         payment_receiver = payment_receiver or NULL_ADDRESS
@@ -181,7 +182,7 @@ class SafeCreate2TxBuilder:
         owners: list[str], safe_setup_data: bytes, payment_token: str
     ) -> int:
         """
-        Calculate gas manually, based on tests of previously deployed Safes
+        Calculate gas manually, based on tests of previously deployed Safes.
 
         :param owners: Safe owners
         :param safe_setup_data: Data for proxy setup
@@ -243,6 +244,7 @@ class SafeCreate2TxBuilder:
     ) -> int:
         """
         Estimate gas via `eth_estimateGas`.
+
         Payment cannot be estimated, as ether/tokens don't have to be in the calculated Safe address,
         so we add some gas later.
 
@@ -251,7 +253,6 @@ class SafeCreate2TxBuilder:
         the address of the new proxy contract.
         :return: Total gas estimation
         """
-
         # Estimate the contract deployment. We cannot estimate the refunding, as the safe address has not any funds
         gas: int = self.proxy_factory_contract.functions.createProxyWithNonce(
             self.master_copy_address, initializer, salt_nonce

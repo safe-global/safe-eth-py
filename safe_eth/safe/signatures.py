@@ -9,6 +9,8 @@ from safe_eth.eth.utils import fast_bytes_to_checksum_address, fast_to_checksum_
 
 def signature_split(signatures: bytes | str, pos: int = 0) -> tuple[int, int, int]:
     """
+    Split the signature at ``pos`` into its v, r and s values.
+
     :param signatures: signatures in form of {bytes32 r}{bytes32 s}{uint8 v}
     :param pos: position of the signature
     :return: Tuple with v, r, s
@@ -26,13 +28,13 @@ def signature_split(signatures: bytes | str, pos: int = 0) -> tuple[int, int, in
 
 def signature_to_bytes(v: int, r: int, s: int) -> bytes:
     """
-    Convert ecdsa signature to bytes
+    Convert ecdsa signature to bytes.
+
     :param v:
     :param r:
     :param s:
     :return: signature in form of {bytes32 r}{bytes32 s}{uint8 v}
     """
-
     return (
         r.to_bytes(32, byteorder="big")
         + s.to_bytes(32, byteorder="big")
@@ -42,7 +44,8 @@ def signature_to_bytes(v: int, r: int, s: int) -> bytes:
 
 def signatures_to_bytes(signatures: list[tuple[int, int, int]]) -> bytes:
     """
-    Convert signatures to bytes
+    Convert signatures to bytes.
+
     :param signatures: list of tuples(v, r, s)
     :return: 65 bytes per signature
     """
@@ -51,6 +54,8 @@ def signatures_to_bytes(signatures: list[tuple[int, int, int]]) -> bytes:
 
 def get_signing_address(signed_hash: bytes, v: int, r: int, s: int) -> str:
     """
+    Recover the address that signed ``signed_hash``.
+
     :return: checksummed ethereum address, for example `0x568c93675A8dEb121700A6FAdDdfE7DFAb66Ae4A`
     :rtype: str or `NULL_ADDRESS` if signature is not valid
     """

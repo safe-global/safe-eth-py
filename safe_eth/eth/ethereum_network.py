@@ -7,9 +7,7 @@ class EthereumNetworkNotSupported(Exception):
 
 @unique
 class EthereumNetwork(Enum):
-    """
-    Use https://chainlist.org/ as a reference
-    """
+    """Use https://chainlist.org/ as a reference."""
 
     UNKNOWN = -1
     OLYMPIC = 0

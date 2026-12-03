@@ -8,9 +8,11 @@ class EthereumClientException(ValueError):
 
 class EthereumClientConnectionException(EthereumClientException, ConnectionError):
     """
-    Node could not be reached, or answered with a non ok status. The builtin
-    ``ConnectionError`` base keeps it catchable by callers handling connection
-    errors, on top of the ``ValueError`` base shared by the rest of the hierarchy.
+    Node could not be reached, or answered with a non ok status.
+
+    The builtin ``ConnectionError`` base keeps it catchable by callers handling
+    connection errors, on top of the ``ValueError`` base shared by the rest of the
+    hierarchy.
     """
 
 
@@ -90,7 +92,8 @@ class BatchCallFunctionFailed(BatchCallException):
 
 class TraceNotFound(EthereumClientException, TransactionNotFound):
     """
-    The node has no traces for the tx, as it returns ``null`` for a tx it does not
-    know. The ``TransactionNotFound`` base keeps it catchable by callers handling
-    web3's ``Web3RPCError``, which the sync tracing methods raise on node errors.
+    The node has no traces for the tx, as it returns ``null`` for a tx it does not know.
+
+    The ``TransactionNotFound`` base keeps it catchable by callers handling web3's
+    ``Web3RPCError``, which the sync tracing methods raise on node errors.
     """

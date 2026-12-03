@@ -1,6 +1,6 @@
 import os
 import time
-from typing import Any
+from typing import Any, ClassVar
 from unittest import TestCase, mock
 
 from eth_abi.registry import registry as default_abi_registry
@@ -19,9 +19,7 @@ _MAX_ARRAY_DIMENSIONS = (_MAX_FIELD_TYPE_LENGTH - len("uint256")) // len("[]")
 
 
 def _build_nested_list(dimensions: int) -> Any:
-    """
-    :return: ``1`` nested in ``dimensions`` lists
-    """
+    """Return ``1`` nested in ``dimensions`` lists."""
     nested_list: Any = 1
     for _ in range(dimensions):
         nested_list = [nested_list]
@@ -30,7 +28,7 @@ def _build_nested_list(dimensions: int) -> Any:
 
 class TestEIP712(TestCase):
     address = "0x8e12f01DAE5FE7f1122Dc42f2cB084F2f9E8aA03"
-    types = {
+    types: ClassVar[dict[str, list[dict[str, str]]]] = {
         "EIP712Domain": [
             {"name": "name", "type": "string"},
             {"name": "version", "type": "string"},
@@ -49,7 +47,7 @@ class TestEIP712(TestCase):
         ],
     }
 
-    msgs = [
+    msgs: ClassVar[list[dict[str, Any]]] = [
         {
             "sender": address,
             "subject": "Hello World",
@@ -64,7 +62,7 @@ class TestEIP712(TestCase):
         },
     ]
 
-    mailbox = {"owner": address, "messages": msgs}
+    mailbox: ClassVar[dict[str, Any]] = {"owner": address, "messages": msgs}
 
     def test_eip712_encode_hash(self):
         for value in [
@@ -365,8 +363,9 @@ class TestEIP712(TestCase):
 
     def test_eip712_encode_hash_invalid_values(self):
         """
-        Invalid values and type definitions raise ValueError, including the errors
-        raised by eth_abi
+        Invalid values and type definitions raise ValueError.
+
+        This includes the errors raised by eth_abi.
         """
         invalid_field_types_and_values = [
             ("uint8", 256),
@@ -398,16 +397,14 @@ class TestEIP712(TestCase):
             ),
         ]
         for types, message in invalid_types_and_values:
-            with self.subTest(types=types, message=message):
-                with self.assertRaises(ValueError):
-                    eip712_encode_hash(
-                        self._build_typed_data(types, "Message", message)
-                    )
+            with (
+                self.subTest(types=types, message=message),
+                self.assertRaises(ValueError),
+            ):
+                eip712_encode_hash(self._build_typed_data(types, "Message", message))
 
     def test_eip712_encode_null_struct(self):
-        """
-        A null struct, alone or in an array, is encoded as a zero word
-        """
+        """A null struct, alone or in an array, is encoded as a zero word."""
         types = {
             "Group": [
                 {"name": "leader", "type": "Person"},
@@ -424,9 +421,7 @@ class TestEIP712(TestCase):
         )
 
     def test_eip712_encode_hash_bytearray(self):
-        """
-        A bytearray value of a bytes field is hashed like bytes
-        """
+        """A bytearray value of a bytes field is hashed like bytes."""
         types = {"Message": [{"name": "value", "type": "bytes"}]}
         value = os.urandom(32)
         self.assertEqual(
@@ -439,10 +434,7 @@ class TestEIP712(TestCase):
         )
 
     def test_eip712_encode_max_field_type_length(self):
-        """
-        An array with as many dimensions as fit in the max field type length is
-        hashed
-        """
+        """Hash an array with as many dimensions as fit in the max field type length."""
         field_type = "uint256" + "[]" * _MAX_ARRAY_DIMENSIONS
         types = {"Message": [{"name": "value", "type": field_type}]}
         # Each array is hashed from the hashes of its elements
@@ -459,9 +451,7 @@ class TestEIP712(TestCase):
         )
 
     def test_eip712_encode_hash_type_hashed_once(self):
-        """
-        Each struct type is encoded once per call, not once per instance
-        """
+        """Each struct type is encoded once per call, not once per instance."""
         types = {
             "Mailbox": [{"name": "messages", "type": "Message[]"}],
             "Message": [
@@ -487,9 +477,7 @@ class TestEIP712(TestCase):
         self.assertEqual(encode_type_mock.call_count, 4)
 
     def test_eip712_encode_hash_many_types_performance(self):
-        """
-        Arrays of structs that reference many types are encoded fast
-        """
+        """Arrays of structs that reference many types are encoded fast."""
         chained_types: dict[str, Any] = {
             "Message": [{"name": "values", "type": "Type0[]"}],
             "Type599": [{"name": "value", "type": "uint8[]"}],
@@ -523,9 +511,7 @@ class TestEIP712(TestCase):
             self.assertLess(time.perf_counter() - start, 1)
 
     def test_eip712_encode_hash_deep_nesting(self):
-        """
-        Data nested in a long chain of struct types is hashed
-        """
+        """Data nested in a long chain of struct types is hashed."""
         deep_types: dict[str, Any] = {
             f"Type{index}": [
                 {"name": "value", "type": "uint256"},
@@ -547,9 +533,7 @@ class TestEIP712(TestCase):
         )
 
     def test_eip712_encode_hash_too_deep_nesting(self):
-        """
-        Data too deep to encode raises ValueError
-        """
+        """Data too deep to encode raises ValueError."""
         recursive_types = {"Node": [{"name": "children", "type": "Node[]"}]}
         recursive_message: dict[str, Any] = {"children": []}
         for _ in range(100_000):
@@ -561,8 +545,9 @@ class TestEIP712(TestCase):
 
     def test_eip712_encode_hash_abi_encoder_cache(self):
         """
-        Arrays of any length and structs of any shape do not add entries to the
-        eth_abi encoder caches
+        Arrays of any length and structs of any shape do not grow the encoder caches.
+
+        These are the eth_abi encoder caches.
         """
 
         def get_abi_encoder_cache_sizes() -> tuple[int, int]:

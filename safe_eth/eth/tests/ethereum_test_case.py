@@ -50,7 +50,7 @@ class EthereumTestCaseMixin:
     @classmethod
     def get_ethereum_test_account(cls):
         try:
-            from django.conf import settings
+            from django.conf import settings  # noqa: PLC0415
 
             key = settings.ETHEREUM_TEST_PRIVATE_KEY
         except ModuleNotFoundError:

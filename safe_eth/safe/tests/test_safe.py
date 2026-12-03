@@ -27,13 +27,13 @@ logger = logging.getLogger(__name__)
 class TestSafe(SafeTestCaseMixin, TestCase):
     @property
     def safe_contract(self):
-        """
-        :return: Last Safe Contract available
-        """
+        """Last Safe Contract available."""
         return self.safe_contract_V1_5_0
 
     def deploy_test_safe(self, *args, **kwargs):
         """
+        Deploy a Safe with the last version available.
+
         :param args:
         :param kwargs:
         :return: Deployed Safe Contract with the last version available
@@ -409,10 +409,7 @@ class TestSafe(SafeTestCaseMixin, TestCase):
         self.assertGreater(safe_tx_gas, 0)
 
     def test_estimate_tx_gas_nested_transaction(self):
-        """
-        Test estimation with a contract that uses a lot of gas
-        """
-
+        """Test estimation with a contract that uses a lot of gas."""
         # Uncomment this to regenerate the contract. I hardcoded it to prevent the app testing depending on solc
         # Remember to install `py-solc` and have `solidity` in your system
         """
@@ -540,7 +537,7 @@ class TestSafe(SafeTestCaseMixin, TestCase):
             safe_tx.call(tx_sender_address=self.ethereum_test_account.address)
         )
 
-        safe_tx_hash, safe_w3_tx = safe_tx.execute(self.ethereum_test_account.key)
+        safe_tx_hash, _ = safe_tx.execute(self.ethereum_test_account.key)
         self.wait_for_receipt(safe_tx_hash)
 
         # Tx was successfully executed if refund_receiver gets ether
@@ -705,10 +702,7 @@ class TestSafe(SafeTestCaseMixin, TestCase):
         )
 
     def test_retrieve_modules_unitialized_safe(self):
-        """
-        Unitialized Safes from V1.5.0 will revert
-        """
-
+        """Unitialized Safes from V1.5.0 will revert."""
         ethereum_tx_sent = self.proxy_factory.deploy_proxy_contract_with_nonce(
             self.ethereum_test_account,
             self.safe_contract.address,

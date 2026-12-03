@@ -19,9 +19,10 @@ def verify(
     message_hash: int, r: int, s: int, public_key_x: int, public_key_y: int
 ) -> bool:
     """
-    Verify a ``secp256r1`` (P-256) ECDSA signature, with the rules of the ``P256VERIFY``
-    precompile: ``r`` and ``s`` in ``[1, n - 1]``, high ``s`` values accepted, and a public
-    key on the curve.
+    Verify a ``secp256r1`` (P-256) ECDSA signature.
+
+    It follows the rules of the ``P256VERIFY`` precompile: ``r`` and ``s`` in
+    ``[1, n - 1]``, high ``s`` values accepted, and a public key on the curve.
 
     :param message_hash: Hash of the signed message as an integer. It must already be the
         digest, exactly as fed to the ``P256VERIFY`` precompile (no extra hashing is done here)

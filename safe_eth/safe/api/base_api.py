@@ -24,6 +24,8 @@ class SafeBaseAPI(ABC):
         request_timeout: int = 10,
     ):
         """
+        Build an API client for ``network``.
+
         :param network: Network for the transaction service
         :param ethereum_client:
         :param base_url: If a custom transaction service is used
@@ -40,17 +42,18 @@ class SafeBaseAPI(ABC):
     @abstractmethod
     def _get_url_by_network(self, network: EthereumNetwork) -> str | None:
         """
-        Should return the base URL for the given network.
+        Return the base URL for the given network.
+
         :param network: EthereumNetwork to get the base URL for.
         :return: base URL for the given network. None if not found.
         """
-        pass
 
     def _get_api_base_url(
         self, network: EthereumNetwork, custom_base_url: str | None = None
     ) -> str:
         """
-        Returns the base API URL for the specified Ethereum network.
+        Return the base API URL for the specified Ethereum network.
+
         If a custom_base_url is provided, it will be used instead of the default.
         Otherwise, the method attempts to retrieve the URL associated with the given network.
 

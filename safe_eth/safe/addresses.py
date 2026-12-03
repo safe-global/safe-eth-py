@@ -1,5 +1,5 @@
 """
-Contains information about Safe contract addresses deployed in every chain
+Contains information about Safe contract addresses deployed in every chain.
 
 Every entry contains a tuple with address, deployment block number and version
 """
@@ -6114,6 +6114,7 @@ def get_default_addresses_with_version(
 ) -> list[tuple[ChecksumAddress, str]]:
     """
     Get the default addresses and versions from contract names.
+
     The version is the extended one with L2 in case of L2 contract.
 
     :return: list of Safe deployment contract addresses with version

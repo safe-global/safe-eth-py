@@ -17,6 +17,8 @@ def get_decimals(
     token_address: ChecksumAddress, ethereum_client: EthereumClient
 ) -> int:
     """
+    Get the decimals of a token.
+
     Auxiliary function so RPC call to get `token decimals` is cached and
     can be reused for every Oracle, instead of having a cache per Oracle.
 

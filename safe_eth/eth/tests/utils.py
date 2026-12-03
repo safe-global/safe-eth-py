@@ -20,8 +20,9 @@ from ..typing import EthereumData
 
 def just_test_if_node_available(node_url_variable_name: str) -> str:
     """
-    Just run the test if ``node url`` is defined on the ``node_url_variable_name`` environment variable
-    and it's accessible. Node JSON RPC url will only be tested the first call to this function.
+    Just run the test if the node in ``node_url_variable_name`` is set and reachable.
+
+    Node JSON RPC url will only be tested the first call to this function.
 
     :param node_url_variable_name: Environment variable name for ``node url``
     :return: ``node url``
@@ -68,7 +69,7 @@ def just_test_if_polygon_node() -> str:
 
 def skip_on(exception, reason="Test skipped due to a controlled exception"):
     """
-    Decorator to skip a test if an exception is raised instead of failing it
+    Skip a test if an exception is raised instead of failing it (decorator).
 
     :param exception:
     :param reason:
@@ -91,9 +92,11 @@ def skip_on(exception, reason="Test skipped due to a controlled exception"):
 
 def wait_for_receipt(w3: Web3, tx_hash: EthereumData) -> TxReceipt:
     """
-    Wait for a tx receipt, polling faster than the web3 default (0.1s): the test node
-    mines in a few ms, so the default adds 0.1s to every wait. A tx that is never
-    mined (e.g. nonce gap) fails after 10s instead of the web3 default of 120s
+    Wait for a tx receipt, polling faster than the web3 default (0.1s).
+
+    The test node mines in a few ms, so the default adds 0.1s to every wait. A tx that
+    is never mined (e.g. nonce gap) fails after 10s instead of the web3 default of
+    120s.
     """
     return w3.eth.wait_for_transaction_receipt(
         HexBytes(tx_hash), timeout=10, poll_latency=0.01
@@ -151,7 +154,7 @@ def deploy_erc20(
 
 def bytes_to_str(o: Any) -> Any:
     """
-    Converts bytes (and hexbytes) fields to `str` in nested data types
+    Convert bytes (and hexbytes) fields to `str` in nested data types.
 
     :param o:
     :return:
@@ -160,8 +163,8 @@ def bytes_to_str(o: Any) -> Any:
         return to_0x_hex_str(o)
     if isinstance(o, dict):
         o = dict(o)  # Remove AttributeDict
-        for k in o.keys():
-            o[k] = bytes_to_str(o[k])
+        for key in o:
+            o[key] = bytes_to_str(o[key])
     elif isinstance(o, list):
         o = deepcopy(o)
         for i, _v in enumerate(o):
@@ -175,7 +178,9 @@ def bytes_to_str(o: Any) -> Any:
 
 def to_json_with_hexbytes(o: Any) -> str:
     """
-    Convert RPC calls with nested bytes/Hexbytes to json and compare. Useful for RPC calls
+    Convert RPC calls with nested bytes/Hexbytes to json and compare.
+
+    Useful for RPC calls.
 
     :param o:
     :return: Object as JSON with Hexbytes/bytes parsed correctly as a hex string

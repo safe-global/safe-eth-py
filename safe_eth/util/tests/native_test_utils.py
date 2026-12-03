@@ -16,8 +16,9 @@ from safe_eth.util import native
 @contextmanager
 def eth_hash_backend() -> Iterator[None]:
     """
-    Make eth-hash (so web3, eth-utils and eth-keys) use its own backend instead of the
-    native keccak256
+    Make eth-hash use its own backend instead of the native keccak256.
+
+    This also applies to web3, eth-utils and eth-keys, which use eth-hash.
     """
     with (
         mock.patch.object(eth_hash_keccak, "hasher", native.eth_hash_backend_hasher),
@@ -29,7 +30,7 @@ def eth_hash_backend() -> Iterator[None]:
 
 
 def reference_keccak256(data: bytes) -> bytes:
-    """keccak256 of the raw bytes of ``data``, with pycryptodome"""
+    """keccak256 of the raw bytes of ``data``, with pycryptodome."""
     return pycryptodome_keccak.new(
         digest_bits=256, data=memoryview(data).tobytes()
     ).digest()
@@ -37,12 +38,14 @@ def reference_keccak256(data: bytes) -> bytes:
 
 def call_outcome(function: Callable[..., Any], *args: Any) -> tuple[Any, ...]:
     """
+    Call ``function(*args)`` and return its result or its error.
+
     :return: ``("result", <result>, <result type>)`` or
         ``("error", <exception type>, <exception message>)``
     """
     try:
         result = function(*args)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return ("error", type(error), str(error))
     return ("result", result, type(result))
 
@@ -54,9 +57,11 @@ def assert_same_outcome_as_reference(
     *args: Any,
 ) -> None:
     """
-    Check ``function(*args)`` returns the same value, or raises the same error with the
-    same message, as ``reference_function(*args)``, which runs with the eth-hash backend
-    instead of the native keccak256
+    Check ``function(*args)`` has the same outcome as ``reference_function(*args)``.
+
+    It returns the same value, or raises the same error with the same message.
+    ``reference_function`` runs with the eth-hash backend instead of the native
+    keccak256.
     """
     outcome = call_outcome(function, *args)
     with eth_hash_backend():
@@ -71,9 +76,7 @@ class StrSubclass(str):
 def build_address_values(
     address_bytes: bytes, random_generator: random.Random | None = None
 ) -> list:
-    """
-    The same address in every form, and invalid values built from it
-    """
+    """Build the same address in every form, and invalid values built from it."""
     lowercase_hex = address_bytes.hex()
     checksum_address = to_checksum_address(address_bytes)
     position = (random_generator or random.Random()).randrange(40)

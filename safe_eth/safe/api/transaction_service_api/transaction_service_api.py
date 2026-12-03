@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import urlencode, urlparse
 
 from eth_typing import ChecksumAddress, Hash32, HexStr
@@ -25,7 +25,7 @@ class ApiSafeTxHashNotMatchingException(SafeAPIException):
 
 
 class TransactionServiceApi(SafeBaseAPI):
-    NETWORK_SHORTNAME = {
+    NETWORK_SHORTNAME: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.ARBITRUM_ONE: "arb1",
         EthereumNetwork.AURORA_MAINNET: "aurora",
         EthereumNetwork.AVALANCHE_C_CHAIN: "avax",
@@ -68,6 +68,8 @@ class TransactionServiceApi(SafeBaseAPI):
         request_timeout: int | None = None,
     ):
         """
+        Build a Safe Transaction Service API client for ``network``.
+
         :param network: Network for the transaction service
         :param ethereum_client:
         :param base_url: If a custom transaction service is used
@@ -106,7 +108,8 @@ class TransactionServiceApi(SafeBaseAPI):
     @classmethod
     def data_decoded_to_text(cls, data_decoded: dict[str, Any]) -> str | None:
         """
-        Decoded data decoded to text
+        Convert decoded data to text.
+
         :param data_decoded:
         :return:
         """
@@ -149,7 +152,9 @@ class TransactionServiceApi(SafeBaseAPI):
     @classmethod
     def parse_signatures(cls, raw_tx: Transaction) -> bytes | None:
         """
-        Parse signatures in `confirmations` list to build a valid signature (owners must be sorted lexicographically)
+        Parse signatures in `confirmations` list to build a valid signature.
+
+        Owners must be sorted lexicographically.
 
         :param raw_tx:
         :return: Valid signature with signatures sorted lexicographically
@@ -209,6 +214,7 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def get_balances(self, safe_address: ChecksumAddress) -> list[Balance]:
         """
+        Get the balances of a Safe.
 
         :param safe_address:
         :return: a list of balances for provided Safe
@@ -222,6 +228,8 @@ class TransactionServiceApi(SafeBaseAPI):
         self, safe_tx_hash: bytes | HexStr
     ) -> tuple[TransactionServiceTx, HexBytes | None]:
         """
+        Get a Safe transaction by its ``safe_tx_hash``.
+
         :param safe_tx_hash:
         :return: SafeTx and `tx-hash` if transaction was executed
         """
@@ -248,6 +256,7 @@ class TransactionServiceApi(SafeBaseAPI):
         self, safe_address: ChecksumAddress, **kwargs: dict[str, str | int | bool]
     ) -> list[Transaction]:
         """
+        Get the transactions of a Safe.
 
         :param safe_address:
         :return: a list of transactions for provided Safe
@@ -278,6 +287,7 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def get_delegates(self, safe_address: ChecksumAddress) -> list[DelegateUser]:
         """
+        Get the delegates of a Safe.
 
         :param safe_address:
         :return: a list of delegates for provided Safe
@@ -291,6 +301,7 @@ class TransactionServiceApi(SafeBaseAPI):
         self, owner_address: ChecksumAddress
     ) -> list[ChecksumAddress]:
         """
+        Get the Safes of an owner.
 
         :param owner_address:
         :return: a List of Safe addresses which the owner_address is an owner
@@ -302,7 +313,8 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def post_signatures(self, safe_tx_hash: bytes, signatures: bytes) -> bool:
         """
-        Create a new confirmation with provided signature for the given safe_tx_hash
+        Create a new confirmation with provided signature for the given safe_tx_hash.
+
         :param safe_tx_hash:
         :param signatures:
         :return: True if new confirmation was created
@@ -347,7 +359,7 @@ class TransactionServiceApi(SafeBaseAPI):
         safe_address: ChecksumAddress | None = None,
     ) -> bool:
         """
-        Deletes a delegated user
+        Delete a delegated user.
 
         :param delegator_address:
         :param delegate_address:
@@ -400,6 +412,7 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def delete_transaction(self, safe_tx_hash: str, signature: str) -> bool:
         """
+        Delete a not executed transaction.
 
         :param safe_tx_hash: hash of eip712 see in transaction_service_messages.py generate_remove_transaction_message function
         :param signature: signature of safe_tx_hash by transaction proposer
@@ -421,7 +434,7 @@ class TransactionServiceApi(SafeBaseAPI):
         safe_app_id: int | None = 0,
     ) -> bool:
         """
-        Create safe message on transaction service for provided Safe address
+        Create safe message on transaction service for provided Safe address.
 
         :param safe_address:
         :param message: If str it will be encoded using EIP191, and if it's a dictionary it will be encoded using EIP712
@@ -442,6 +455,7 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def get_message(self, safe_message_hash: bytes) -> Message:
         """
+        Get a Safe message by its hash.
 
         :param safe_message_hash:
         :return: Safe message for provided Safe message hash
@@ -455,6 +469,7 @@ class TransactionServiceApi(SafeBaseAPI):
 
     def get_messages(self, safe_address: ChecksumAddress) -> list[Message]:
         """
+        Get the messages of a Safe.
 
         :param safe_address:
         :return: list of messages for provided Safe address
@@ -468,7 +483,7 @@ class TransactionServiceApi(SafeBaseAPI):
         self, safe_message_hash: bytes, signature: bytes
     ) -> bool:
         """
-        Add a new confirmation for provided Safe message hash
+        Add a new confirmation for provided Safe message hash.
 
         :param safe_message_hash:
         :param signature:

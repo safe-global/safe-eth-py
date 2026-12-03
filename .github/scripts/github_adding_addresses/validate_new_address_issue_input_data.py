@@ -1,5 +1,6 @@
 """
 Validates the issue inputs to add new Safe contract addresses.
+
 Composes message for a comment in the ticket with the result of the validation. If the result is negative,
 composes a list of errors.
 """
@@ -112,22 +113,22 @@ def validate_chain(chain_id_input: str) -> dict[str, Any] | None:
 def validate_rpc(rpc_url: str, chain_id: int) -> None:
     if not rpc_url:
         ERRORS.append("RPC URL is required.")
-        return None
+        return
 
     if not chain_id:
         ERRORS.append("Unable to validate RPC URL without chain ID.")
-        return None
+        return
 
     rpc_chain_id = get_chain_id_from_rpc_url(rpc_url)
     if not rpc_chain_id:
         ERRORS.append(f"Unable to validate RPC URL {rpc_url}.")
-        return None
+        return
 
     if rpc_chain_id != int(chain_id):
         ERRORS.append(
             f"Chain ID {chain_id} provided is different than chain id obtained from RPC URL {rpc_url} {rpc_chain_id}."
         )
-        return None
+        return
 
     print(f"Chain ID obtained from rpc url: {rpc_chain_id}")
 
@@ -136,10 +137,10 @@ def validate_not_required_url(field_name: str, url: str) -> None:
     if url:
         if not validators.url(url):
             ERRORS.append(f"{field_name} URL ({url}) provided is not valid.")
-            return None
+            return
 
         print(f"Validating {field_name} URL -> {url}")
-        return None
+        return
 
     print(f"Skipping {field_name} URL validation!")
 
@@ -149,7 +150,6 @@ def validate_etherscan_client_required_urls(base_url: str, api_url: str) -> None
         ERRORS.append(
             "Both Etherscan client urls must be provided if one of them is not None."
         )
-        return None
 
 
 def get_chain_explorers_urls(chain_id: int) -> list[str]:
@@ -192,12 +192,11 @@ def validate_blockscout_client_url(
             if response.status_code == 200:
                 tx_status = response.json().get("status", "").lower()
                 if tx_status == "ok":
-                    return None
+                    return
         except (OSError, ConnectionError, AttributeError) as e:
             print(f"Error validating Blockscout Client URL: {e}")
 
         ERRORS.append(f"Blockscout Client URL ({url}) not valid.")
-        return None
 
 
 def validate_etherscan_client_urls(
@@ -213,7 +212,7 @@ def validate_etherscan_client_urls(
             ERRORS.append(
                 f"Etherscan Client URL ({base_url}) provided is not valid. The url path should be empty."
             )
-            return None
+            return
         client_base_url_domain = (
             f"{extract(base_url).domain}.{extract(base_url).suffix}"
         )
@@ -228,7 +227,7 @@ def validate_etherscan_client_urls(
             ERRORS.append(
                 f"Etherscan Client API URL ({api_url}) provided is not valid. The url path should be empty."
             )
-            return None
+            return
         client_api_url_domain = f"{extract(api_url).domain}.{extract(api_url).suffix}"
         if client_api_url_domain not in chain_explorers_urls_domains:
             WARNINGS.append(
@@ -246,21 +245,20 @@ def validate_etherscan_client_urls(
                     ERRORS.append(
                         f"Error validating Etherscan Client API URL: {request_failure_message}"
                     )
-                    return None
+                    return
                 tx_status = response.json().get("result", {}).get("status", "")
                 if tx_status == "1":
-                    return None
+                    return
         except (OSError, ConnectionError, AttributeError) as e:
             print(f"Error validating Etherscan Client API URL: {e}")
 
         ERRORS.append(f"Etherscan Client API URL ({api_url}) not valid.")
-        return None
 
 
 def validate_version(version: str) -> None:
     if version not in ["1.3.0", "1.3.0+L2", "1.4.1", "1.4.1+L2", "1.5.0", "1.5.0+L2"]:
         ERRORS.append(f"Version {version} is not valid.")
-        return None
+        return
 
     print(f"Validating version: {version}!")
 
@@ -268,7 +266,6 @@ def validate_version(version: str) -> None:
 def validate_master_copy_required_address(address: str, address_l2: str) -> None:
     if not address and not address_l2:
         ERRORS.append("Master copy address or Master copy address L2 is required")
-        return None
 
 
 def validate_master_copy_address_by_version(address: str, version: str) -> None:
@@ -287,15 +284,15 @@ def validate_master_copy_address_by_version(address: str, version: str) -> None:
         "1.5.0+L2": ["0xEdd160fEBBD92E350D4D398fb636302fccd67C7e"],
     }
 
-    if version not in valid_versions_master_copy.keys():
+    if version not in valid_versions_master_copy:
         ERRORS.append("Unable to validate Master copy address without valid version.")
-        return None
+        return
 
     if address not in valid_versions_master_copy[version]:
         ERRORS.append(
             f"Master copy address {address} is not valid for version {version}"
         )
-        return None
+        return
 
     print(f"Master copy address {address} is valid for version {version}")
 
@@ -316,13 +313,13 @@ def validate_proxy_address_by_version(address: str, version: str) -> None:
         "1.5.0+L2": ["0x14F2982D601c9458F93bd70B218933A6f8165e7b"],
     }
 
-    if version not in valid_versions_proxy.keys():
+    if version not in valid_versions_proxy:
         ERRORS.append("Unable to validate Proxy address without valid version.")
-        return None
+        return
 
     if address not in valid_versions_proxy[version]:
         ERRORS.append(f"Proxy address {address} is not valid for version {version}")
-        return None
+        return
 
     print(f"Proxy address {address} is valid for version {version}")
 
@@ -466,7 +463,7 @@ def validate_issue_inputs() -> None:
             + "\n\n Validation failed!"
         )
         add_message_to_env("\n".join(result_comments))
-        return None
+        return
 
     chain_name_comment = chain_name if chain_name else "N/A"
     tx_master_block_comment = tx_master_info.get("block") if tx_master_info else "N/A"

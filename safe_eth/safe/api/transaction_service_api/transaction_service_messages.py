@@ -1,6 +1,4 @@
-"""
-Utilities to build EIP712 messages for Safe
-"""
+"""Utilities to build EIP712 messages for Safe."""
 
 import time
 from typing import Any
@@ -9,10 +7,7 @@ from eth_typing import ChecksumAddress
 
 
 def get_totp() -> int:
-    """
-
-    :return: time-based one-time password
-    """
+    """Return a time-based one-time password."""
     return int(time.time()) // 3600
 
 
@@ -20,13 +15,12 @@ def get_delegate_message(
     delegate_address: ChecksumAddress, chain_id: int
 ) -> dict[str, Any]:
     """
-    Retrieves the required message for creating or removing a delegate on Safe Transaction Service.
+    Retrieve the Safe Transaction Service message to create or remove a delegate.
 
     :param delegate_address:
     :param chain_id:
     :return: generated EIP712 message
     """
-
     delegate_message = {
         "types": {
             "EIP712Domain": [
@@ -58,7 +52,7 @@ def get_remove_transaction_message(
     safe_address: ChecksumAddress, safe_tx_hash: bytes, chain_id: int
 ) -> dict[str, Any]:
     """
-    Retrieves the required message for removing a not executed transaction on Safe Transaction Service.
+    Retrieve the Safe Transaction Service message to remove a not executed transaction.
 
     :param safe_address:
     :param safe_tx_hash:

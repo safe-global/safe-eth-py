@@ -1,6 +1,6 @@
 import json
 from functools import cached_property
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, ClassVar, NotRequired, TypedDict, cast
 
 from eth_account import Account
 from eth_account.messages import encode_defunct
@@ -53,17 +53,15 @@ class ErrorResponse(TypedDict):
 
 
 class CowSwapAPI:
-    """
-    Client for CowSwap API. More info: https://docs.cowswap.exchange/
-    """
+    """Client for CowSwap API. More info: https://docs.cowswap.exchange/."""
 
-    SETTLEMENT_CONTRACT_ADDRESSES = {
+    SETTLEMENT_CONTRACT_ADDRESSES: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.MAINNET: "0x9008D19f58AAbD9eD0D60971565AA8510560ab41",
         EthereumNetwork.GNOSIS: "0x9008D19f58AAbD9eD0D60971565AA8510560ab41",
         EthereumNetwork.SEPOLIA: "0x9008D19f58AAbD9eD0D60971565AA8510560ab41",
     }
 
-    API_BASE_URLS = {
+    API_BASE_URLS: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.MAINNET: "https://api.cow.fi/mainnet",
         EthereumNetwork.GNOSIS: "https://api.cow.fi/xdai",
         EthereumNetwork.SEPOLIA: "https://api.cow.fi/sepolia",
@@ -84,9 +82,7 @@ class CowSwapAPI:
 
     @cached_property
     def weth_address(self) -> ChecksumAddress:
-        """
-        :return: Wrapped ether checksummed address
-        """
+        """Wrapped ether checksummed address."""
         if self.network == EthereumNetwork.GNOSIS:  # WXDAI
             return ChecksumAddress(
                 HexAddress(HexStr("0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d"))
@@ -138,7 +134,9 @@ class CowSwapAPI:
 
     def place_order(self, order: Order, private_key: HexStr) -> HexStr | ErrorResponse:
         """
-        Place order. If `feeAmount=0` in Order it will be calculated calling `get_fee(order, from_address)`
+        Place order.
+
+        If `feeAmount=0` in Order it will be calculated calling `get_fee(order, from_address)`
 
         :return: UUID for the order as a hex hash
         """
@@ -192,6 +190,8 @@ class CowSwapAPI:
         self, owner: ChecksumAddress, offset: int = 0, limit=10
     ) -> list[dict[str, Any]] | ErrorResponse:
         """
+        Get the orders of ``owner``.
+
         :param owner:
         :param offset: Defaults to 0
         :param limit: Defaults to 10. Maximum is 1000, minimum is 1
@@ -241,6 +241,7 @@ class CowSwapAPI:
         amount_wei: int,
     ) -> AmountResponse | ErrorResponse:
         """
+        Get a CowSwap quote for trading ``amount_wei`` between two tokens.
 
         :param base_token:
         :param quote_token:

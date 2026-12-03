@@ -80,8 +80,9 @@ class SafeSignatureType(IntEnum):
 
 def uint_to_address(value: int) -> ChecksumAddress:
     """
-    Convert a Solidity `uint` value to a checksummed `address`, removing
-    invalid padding bytes if present
+    Convert a Solidity `uint` value to a checksummed `address`.
+
+    Invalid padding bytes are removed if present.
 
     :return: Checksummed address
     """
@@ -110,6 +111,8 @@ class SafeSignatureBase(ABC):
 
     def __init__(self, signature: EthereumBytes, safe_hash: EthereumBytes):
         """
+        Build a signature of an owner for a Safe hash.
+
         :param signature: Owner signature
         :param safe_hash: Signed hash for the Safe (message or transaction)
         """
@@ -125,13 +128,15 @@ class SafeSignatureBase(ABC):
 
     @classmethod
     def parse_signature(
-        cls: type[TSafeSignature],
+        cls,
         signatures: EthereumBytes,
         safe_hash: EthereumBytes,
         safe_hash_preimage: EthereumBytes | None = None,
         ignore_trailing: bool = True,
-    ) -> list[TSafeSignature]:
+    ) -> list[Self]:
         """
+        Parse the signatures of a Safe hash.
+
         :param signatures: One or more signatures appended. EIP1271 data at the end is supported.
         :param safe_hash: Signed hash for the Safe (message or transaction)
         :param safe_hash_preimage: ``safe_hash`` preimage for EIP1271 validation. A Safe below
@@ -153,7 +158,7 @@ class SafeSignatureBase(ABC):
             signatures
         )  # For contract signatures, to stop parsing at data position
 
-        safe_signatures: list[TSafeSignature] = []
+        safe_signatures: list[Self] = []
         for i in range(0, len(signatures), signature_size):
             if (
                 i >= data_position
@@ -164,11 +169,10 @@ class SafeSignatureBase(ABC):
             if ignore_trailing and len(signature) < 65:
                 # Trailing stuff
                 break
-            v, r, s = signature_split(signature)
+            v, _r, s = signature_split(signature)
             signature_type = SafeSignatureType.from_v(v)
             if signature_type == SafeSignatureType.CONTRACT_SIGNATURE:
-                if s < data_position:
-                    data_position = s
+                data_position = min(data_position, s)
                 contract_signature_len = int.from_bytes(
                     signatures[s : s + 32], "big"
                 )  # Len size is 32 bytes
@@ -177,7 +181,7 @@ class SafeSignatureBase(ABC):
                 ]  # Skip array size (32 bytes)
                 safe_signature_cls = cls._get_contract_signature_cls()
                 safe_signature = cast(
-                    TSafeSignature,
+                    Self,
                     cast(type[Any], safe_signature_cls)(
                         signature,
                         safe_hash,
@@ -189,14 +193,13 @@ class SafeSignatureBase(ABC):
                 # The data pointer `s` points to a fixed 128 bytes dynamic part:
                 # {32 bytes signature r}{32 bytes signature s}{32 bytes public key x}{32 bytes public key y}
                 # Unlike contract signatures, there's no length prefix as the size is fixed
-                if s < data_position:
-                    data_position = s
+                data_position = min(data_position, s)
                 passkey_signature = signatures[
                     s : s + SafeSignatureP256Mixin.PASSKEY_SIGNATURE_LENGTH
                 ]
                 safe_signature_cls = cls._get_p256_cls()
                 safe_signature = cast(
-                    TSafeSignature,
+                    Self,
                     cast(type[Any], safe_signature_cls)(
                         signature,
                         safe_hash,
@@ -206,19 +209,19 @@ class SafeSignatureBase(ABC):
             elif signature_type == SafeSignatureType.APPROVED_HASH:
                 safe_signature_cls = cls._get_approved_hash_cls()
                 safe_signature = cast(
-                    TSafeSignature,
+                    Self,
                     cast(type[Any], safe_signature_cls)(signature, safe_hash),
                 )
             elif signature_type == SafeSignatureType.EOA:
                 safe_signature_cls = cls._get_eoa_cls()
                 safe_signature = cast(
-                    TSafeSignature,
+                    Self,
                     cast(type[Any], safe_signature_cls)(signature, safe_hash),
                 )
             elif signature_type == SafeSignatureType.ETH_SIGN:
                 safe_signature_cls = cls._get_eth_sign_cls()
                 safe_signature = cast(
-                    TSafeSignature,
+                    Self,
                     cast(type[Any], safe_signature_cls)(signature, safe_hash),
                 )
             else:
@@ -233,13 +236,11 @@ class SafeSignatureBase(ABC):
         cls, safe_signatures: Sequence["SafeSignatureBase"]
     ) -> HexBytes:
         """
-        Takes a list of SafeSignature objects and exports them as a valid EIP1271
-        signature for the contract
+        Export SafeSignature objects as a valid EIP1271 signature for the contract.
 
         :param safe_signatures:
         :return: Valid signature for the Safe contract
         """
-
         signature = b""
         dynamic_part = b""
         dynamic_offset = len(safe_signatures) * 65
@@ -282,7 +283,9 @@ class SafeSignatureBase(ABC):
 
     def export_signature(self) -> HexBytes:
         """
-        Exports this **single** signature in a format that's valid on its own. For contract signatures it fixes
+        Export this **single** signature in a format that's valid on its own.
+
+        For contract signatures it fixes
         the dynamic-data offset assuming the signature is isolated (``dynamic_offset = 65``).
 
         :return: Standalone, single-signature blob
@@ -293,6 +296,8 @@ class SafeSignatureBase(ABC):
     @abstractmethod
     def owner(self) -> ChecksumAddress:
         """
+        Owner of the signature.
+
         :return: Decode owner from signature, without any further validation (signature can be not valid)
         """
         raise NotImplementedError
@@ -342,6 +347,8 @@ class SafeSignature(SafeSignatureBase):
         safe_version: str | None = None,
     ) -> bool:
         """
+        Check if the signature is valid.
+
         :param ethereum_client: Required for Contract Signature and Approved Hash check
         :param safe_address: Required for Approved Hash check
         :param safe_version: Version of the Safe that will verify this signature. Required for
@@ -361,6 +368,8 @@ class SafeSignatureAsync(SafeSignatureBase):
         safe_version: str | None = None,
     ) -> bool:
         """
+        Check if the signature is valid.
+
         :param web3: Required for Contract Signature and Approved Hash check
         :param safe_address: Required for Approved Hash check
         :param safe_version: Version of the Safe that will verify this signature. Required for
@@ -443,8 +452,10 @@ class SafeSignatureContractMixin(SafeSignatureBase):
 
     def _legacy_eip1271_data(self) -> bytes:
         """
-        Data for the legacy ``isValidSignature(bytes,bytes)`` entrypoint: the whole
-        ``safe_hash`` preimage, which is what a Safe below 1.5.0 hands to the signer.
+        Get the data for the legacy ``isValidSignature(bytes,bytes)`` entrypoint.
+
+        It is the whole ``safe_hash`` preimage, which is what a Safe below 1.5.0 hands
+        to the signer.
 
         :return: ``safe_hash_preimage``
         :raises CannotCheckEIP1271ContractSignature: If the preimage is unknown. The signer
@@ -459,12 +470,12 @@ class SafeSignatureContractMixin(SafeSignatureBase):
 
     def export_signature(self) -> HexBytes:
         """
-        Exports this **single** signature in a format that's valid on its own. Fix
-        the dynamic-data offset assuming the signature is isolated (``dynamic_offset = 65``).
+        Export this **single** signature in a format that's valid on its own.
+
+        Fix the dynamic-data offset assuming the signature is isolated (``dynamic_offset = 65``).
 
         :return: Standalone, single-signature blob
         """
-
         # encode_abi adds {32 bytes offset}{32 bytes size}. We don't need offset
         contract_signature_padded = encode_abi(["bytes"], [self.contract_signature])[
             32:
@@ -498,14 +509,16 @@ class SafeSignatureApprovedHashMixin(SafeSignatureBase):
 
 class SafeSignatureECDSAMixin(SafeSignatureBase):
     """
-    Owner is recovered from the ECDSA signature. Recovery is slow and ``is_valid`` reads
-    the owner too, so subclasses cache ``owner``: the signature fields never change
-    after ``__init__``.
+    Owner is recovered from the ECDSA signature.
+
+    Recovery is slow and ``is_valid`` reads the owner too, so subclasses cache
+    ``owner``: the signature fields never change after ``__init__``.
     """
 
     def _is_valid(self) -> bool:
         """
         Off-chain validation, shared by the sync and async implementations.
+
         ``get_signing_address`` returns ``NULL_ADDRESS`` when the owner cannot be
         recovered, and the Safe contract never accepts ``address(0)`` as a signer.
 
@@ -544,8 +557,9 @@ class SafeSignatureEOAMixin(SafeSignatureECDSAMixin):
 
 class SafeSignatureP256Mixin(SafeSignatureBase):
     """
-    ``secp256r1`` (NIST P-256) owner signature, a.k.a. *passkey* / WebAuthn signature,
-    supported by Safe ``>= 1.5.0`` via the RIP-7212 / EIP-7951 ``P256VERIFY`` precompile
+    ``secp256r1`` (NIST P-256) owner signature, a.k.a. *passkey* / WebAuthn signature.
+
+    Supported by Safe ``>= 1.5.0`` via the RIP-7212 / EIP-7951 ``P256VERIFY`` precompile
     (``v == 2``).
 
     Like a contract signature, the static 65 bytes part encodes the owner address in ``r``
@@ -567,6 +581,8 @@ class SafeSignatureP256Mixin(SafeSignatureBase):
         passkey_signature: EthereumBytes,
     ):
         """
+        Build a P-256 owner signature.
+
         :param signature: Static 65 bytes part ``r || s || v`` (``v == 2``)
         :param safe_hash: Signed hash for the Safe (message or transaction)
         :param passkey_signature: 128 bytes dynamic part
@@ -611,6 +627,8 @@ class SafeSignatureP256Mixin(SafeSignatureBase):
     @property
     def signer_address(self) -> ChecksumAddress:
         """
+        Address derived from the public key.
+
         :return: Address derived from the public key, ``keccak256(public_key_x || public_key_y)[12:]``.
             For a valid signature it must match :attr:`owner`
         """
@@ -624,8 +642,9 @@ class SafeSignatureP256Mixin(SafeSignatureBase):
 
     def export_signature(self) -> HexBytes:
         """
-        Exports this **single** signature in a format that's valid on its own. Fix
-        the dynamic-data offset assuming the signature is isolated (``dynamic_offset = 65``).
+        Export this **single** signature in a format that's valid on its own.
+
+        Fix the dynamic-data offset assuming the signature is isolated (``dynamic_offset = 65``).
 
         :return: Standalone, single-signature blob
         """
@@ -635,8 +654,9 @@ class SafeSignatureP256Mixin(SafeSignatureBase):
 
     def _is_valid(self) -> bool:
         """
-        Off-chain validation, shared by the sync and async implementations. No RPC call is
-        needed as ``secp256r1`` signatures are self-contained.
+        Validate the signature off-chain, shared by the sync and async implementations.
+
+        No RPC call is needed as ``secp256r1`` signatures are self-contained.
 
         :return: ``True`` if the public key matches the owner and the signature is valid
         """
@@ -745,17 +765,14 @@ class SafeSignatureContract(SafeSignatureContractMixin, SafeSignature):
 
         # Dropped from the 1.5.0 `CompatibilityFallbackHandler`, so a 1.5.0 signer does not
         # declare this overload at all and can never answer here
-        if try_legacy and self._check_eip1271(
+        return try_legacy and self._check_eip1271(
             ethereum_client,
             get_compatibility_fallback_handler_V1_4_1_contract,
             "isValidSignature(bytes,bytes)",
             self._legacy_eip1271_data(),
             bytes(self.contract_signature),
             self.EIP1271_MAGIC_VALUE,
-        ):
-            return True
-
-        return False
+        )
 
 
 class SafeSignatureApprovedHash(SafeSignatureApprovedHashMixin, SafeSignature):
@@ -913,17 +930,14 @@ class SafeSignatureContractAsync(SafeSignatureContractMixin, SafeSignatureAsync)
 
         # Dropped from the 1.5.0 `CompatibilityFallbackHandler`, so a 1.5.0 signer does not
         # declare this overload at all and can never answer here
-        if try_legacy and await self._check_eip1271(
+        return try_legacy and await self._check_eip1271(
             web3,
             get_compatibility_fallback_handler_V1_4_1_contract,
             "isValidSignature(bytes,bytes)",
             self._legacy_eip1271_data(),
             bytes(self.contract_signature),
             self.EIP1271_MAGIC_VALUE,
-        ):
-            return True
-
-        return False
+        )
 
 
 class SafeSignatureApprovedHashAsync(

@@ -21,7 +21,8 @@ _domain_separator_cache: dict[tuple[int, ChecksumAddress], bytes] = {}
 @dataclasses.dataclass(eq=True, frozen=True)
 class SafeOperation:
     """
-    Safe EIP4337 operation
+    Safe EIP4337 operation.
+
     More info: https://github.com/safe-global/safe-modules/blob/main/modules/4337/contracts/Safe4337Module.sol#L55
 
     TypeHash calculation:

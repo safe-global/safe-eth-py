@@ -19,12 +19,11 @@ def convert_name(name: str) -> str:
 
 def process_chains() -> None:
     """
-    Fetches chain data from chainlist.org/rpcs.json and processes the data
-    in order to write one line per chain to a result.txt file. Each line is
-    formatted as 'CHAIN_NAME = CHAIN_ID'
-    """
-    result_file = open(RESULT_FILE_PATH, "w")
+    Fetch chain data from chainlist.org/rpcs.json and write it to a result.txt file.
 
+    The file has one line per chain. Each line is formatted as
+    'CHAIN_NAME = CHAIN_ID'.
+    """
     # Fetch chains data from chainlist.org
     response = requests.get(CHAINLIST_URL)
     response.raise_for_status()
@@ -41,13 +40,14 @@ def process_chains() -> None:
 
     # sort the list by chainId
     chains = sorted(chains, key=itemgetter("chainId"))
-    for chain in chains:
-        result_file.write(
-            "{} = {}\n".format(
-                chain["name"].upper(),
-                chain["chainId"],
+    with open(RESULT_FILE_PATH, "w") as result_file:
+        for chain in chains:
+            result_file.write(
+                "{} = {}\n".format(
+                    chain["name"].upper(),
+                    chain["chainId"],
+                )
             )
-        )
 
 
 if __name__ == "__main__":

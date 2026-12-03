@@ -260,7 +260,7 @@ async def main_async() -> None:
 
 
 def main() -> None:
-    """Synchronous entry point used by the script's ``__main__`` guard."""
+    """Run the script synchronously, from its ``__main__`` guard."""
     asyncio.run(main_async())
 
 

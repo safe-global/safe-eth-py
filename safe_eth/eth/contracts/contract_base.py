@@ -14,7 +14,7 @@ class ContractBase(metaclass=ABCMeta):
     def __init__(
         self,
         address: ChecksumAddress,
-        ethereum_client: "EthereumClient",  # type: ignore # noqa F821
+        ethereum_client: "EthereumClient",  # type: ignore # noqa: F821
         *args,
         **kwargs,
     ):
@@ -24,9 +24,7 @@ class ContractBase(metaclass=ABCMeta):
 
     @abstractmethod
     def get_contract_fn(self) -> Callable[[Web3, ChecksumAddress | None], Contract]:
-        """
-        :return: Contract function to get the proper contract
-        """
+        """Return the contract function to get the proper contract."""
         raise NotImplementedError
 
     @cached_property

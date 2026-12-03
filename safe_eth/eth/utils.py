@@ -14,7 +14,10 @@ from safe_eth.util.util import to_0x_hex_str
 
 def get_empty_tx_params() -> TxParams:
     """
-    :return: Empty tx params, so calls like `build_transaction` don't call the RPC trying to get information
+    Return empty tx params.
+
+    Calls like `build_transaction` that get them don't call the RPC trying to get
+    information.
     """
     return {
         "gas": Wei(1),
@@ -24,7 +27,7 @@ def get_empty_tx_params() -> TxParams:
 
 def fast_keccak(value: bytes) -> Hash32:
     """
-    Calculates ethereum keccak256 using the native extension
+    Calculate ethereum keccak256 using the native extension.
 
     :param value:
     :return: Keccak256 used by ethereum as `HexBytes`
@@ -34,7 +37,7 @@ def fast_keccak(value: bytes) -> Hash32:
 
 def fast_keccak_text(value: str) -> Hash32:
     """
-    Calculates ethereum keccak256 using the native extension
+    Calculate ethereum keccak256 using the native extension.
 
     :param value:
     :return: Keccak256 used by ethereum as `HexBytes`
@@ -44,7 +47,7 @@ def fast_keccak_text(value: str) -> Hash32:
 
 def fast_keccak_hex(value: bytes) -> HexStr:
     """
-    Same as `fast_keccak`, but returns a hex string
+    Calculate ethereum keccak256 as a hex string, like `fast_keccak`.
 
     :param value:
     :return: Keccak256 used by ethereum as a hex string (not 0x prefixed)
@@ -54,7 +57,7 @@ def fast_keccak_hex(value: bytes) -> HexStr:
 
 def fast_to_checksum_address(value: AnyAddress | str | bytes) -> ChecksumAddress:
     """
-    Converts to checksum_address using the native extension
+    Convert to checksum_address using the native extension.
 
     :param value:
     :return:
@@ -75,8 +78,9 @@ def fast_to_checksum_address(value: AnyAddress | str | bytes) -> ChecksumAddress
 
 def fast_bytes_to_checksum_address(value: bytes) -> ChecksumAddress:
     """
-    Converts 20 bytes, or an iterable of 20 byte values, to checksum_address using the
-    native extension
+    Convert 20 bytes to checksum_address using the native extension.
+
+    The value can also be an iterable of 20 byte values.
 
     :param value:
     :return:
@@ -92,7 +96,7 @@ def fast_bytes_to_checksum_address(value: bytes) -> ChecksumAddress:
 
 def fast_is_checksum_address(value: AnyAddress | str | bytes) -> bool:
     """
-    Fast version to check if an address is a checksum_address
+    Fast version to check if an address is a checksum_address.
 
     :param value:
     :return: `True` if checksummed, `False` otherwise
@@ -121,8 +125,9 @@ def decode_string_or_bytes32(data: bytes) -> str:
 
 def remove_swarm_metadata(code: bytes) -> bytes:
     """
-    Remove CBOR-encoded metadata (Swarm `bzzr0`/`bzzr1` or IPFS) appended by
-    the Solidity compiler to the end of the bytecode.
+    Remove the CBOR-encoded metadata appended by the Solidity compiler.
+
+    The metadata (Swarm `bzzr0`/`bzzr1` or IPFS) is at the end of the bytecode.
 
     Solidity appends a CBOR map followed by its 2-byte big-endian length, e.g.
     ``0xa2 0x64 'ipfs' ... 0x64 'solc' ... <2-byte length>``. The trailing
@@ -146,7 +151,7 @@ def remove_swarm_metadata(code: bytes) -> bytes:
 
 def compare_byte_code(code_1: bytes, code_2: bytes) -> bool:
     """
-    Compare code, removing swarm metadata if necessary
+    Compare code, removing swarm metadata if necessary.
 
     :param code_1:
     :param code_2:
@@ -167,7 +172,7 @@ def compare_byte_code(code_1: bytes, code_2: bytes) -> bool:
 
 def mk_contract_address(address: str | bytes, nonce: int) -> ChecksumAddress:
     """
-    Generate expected contract address when using EVM CREATE
+    Generate expected contract address when using EVM CREATE.
 
     :param address:
     :param nonce:
@@ -191,7 +196,6 @@ def mk_contract_address_2(
     :param init_code: A init code of the contract being created
     :return: Address of the new contract
     """
-
     from_ = HexBytes(from_)
     salt = HexBytes(salt)
     init_code = HexBytes(init_code)
@@ -225,4 +229,6 @@ def bytes_to_float(value: Any) -> float:
         except (ValueError, OverflowError) as e:
             raise ValueError(f"Cannot convert bytes to float: {e}") from e
     else:
-        raise ValueError(f"Unsupported type for conversion to float: {type(value)}")
+        raise ValueError(  # noqa: TRY004
+            f"Unsupported type for conversion to float: {type(value)}"
+        )

@@ -46,9 +46,7 @@ class UserOperationReceipt:
         )
 
     def get_deployed_account(self) -> ChecksumAddress | None:
-        """
-        :return: Deployed account in case a new account was deployed
-        """
+        """Return the deployed account in case a new account was deployed."""
         for log in self.logs:
             if (
                 len(log["topics"]) == 3
@@ -59,9 +57,7 @@ class UserOperationReceipt:
         return None
 
     def get_deposit(self) -> int:
-        """
-        :return: Deposited value on the entrypoint for running the UserOperationReceipt
-        """
+        """Return the entrypoint deposit for running the UserOperationReceipt."""
         deposited = 0
         for log in self.logs:
             if (
@@ -75,7 +71,7 @@ class UserOperationReceipt:
 
     def get_module_address(self) -> ChecksumAddress | None:
         """
-        Use Safe's `ExecutionFromModuleSuccess` event to get the 4337 module address
+        Use Safe's `ExecutionFromModuleSuccess` event to get the 4337 module address.
 
         :return: If using a ``Safe``, the ``4337 module address`` used, ``None`` otherwise
         """

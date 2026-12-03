@@ -79,18 +79,18 @@ LIBSECP256K1_SECRET_ZERO_SIGNATURE = bytes.fromhex(
 
 
 def eth_keys_recover(message_hash: bytes, v: int, r: int, s: int) -> bytes | None:
-    """eth-keys pure Python backend, `None` when it rejects the signature"""
+    """eth-keys pure Python backend, `None` when it rejects the signature."""
     try:
         signature = NATIVE_KEYS.Signature(vrs=(v - 27, r, s))
         public_key = NATIVE_KEYS.ecdsa_recover(message_hash, signature)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
     return address_from_public_key(public_key.to_bytes())
 
 
 class TestEcrecover(unittest.TestCase):
     def test_geth_precompile_vectors(self):
-        """go-ethereum ecrecover precompile vectors"""
+        """go-ethereum ecrecover precompile vectors."""
         self.assertEqual(
             safe_eth_native.ecrecover(GETH_MESSAGE_HASH, GETH_V, GETH_R, GETH_S),
             GETH_SIGNER,
@@ -117,7 +117,7 @@ class TestEcrecover(unittest.TestCase):
             )
 
     def test_eth_keys_vectors(self):
-        """eth-keys backend fixtures, signatures of known keys"""
+        """eth-keys backend fixtures, signatures of known keys."""
         for public_key_hex, recovery_id, r, s in ETH_KEYS_SIGNATURES:
             expected_signer = address_from_public_key(bytes.fromhex(public_key_hex))
             self.assertEqual(
@@ -128,7 +128,7 @@ class TestEcrecover(unittest.TestCase):
             )
 
     def test_eth_keys_point_at_infinity_vectors(self):
-        """eth-keys vectors (from ethereum/tests) where the recovered point is the point at infinity"""
+        """eth-keys vectors (from ethereum/tests) where the recovered point is the point at infinity."""
         for message_hash, v, r, s in (
             (
                 bytes.fromhex(
@@ -152,7 +152,7 @@ class TestEcrecover(unittest.TestCase):
                 self.assertIsNone(safe_eth_native.ecrecover(message_hash, v, r, s))
 
     def test_coincurve_vector(self):
-        """coincurve sample recoverable signature, over the sha256 of the message"""
+        """Coincurve sample recoverable signature, over the sha256 of the message."""
         r = int.from_bytes(COINCURVE_RECOVERABLE_SIGNATURE[:32], "big")
         s = int.from_bytes(COINCURVE_RECOVERABLE_SIGNATURE[32:64], "big")
         v = COINCURVE_RECOVERABLE_SIGNATURE[64] + 27
@@ -167,7 +167,7 @@ class TestEcrecover(unittest.TestCase):
         )
 
     def test_libsecp256k1_edge_cases(self):
-        """libsecp256k1 recovery edge cases, for the 2 recovery ids Ethereum uses"""
+        """libsecp256k1 recovery edge cases, for the 2 recovery ids Ethereum uses."""
         r = int.from_bytes(LIBSECP256K1_SECRET_ZERO_SIGNATURE[:32], "big")
         s = int.from_bytes(LIBSECP256K1_SECRET_ZERO_SIGNATURE[32:], "big")
         self.assertIsNone(
@@ -206,10 +206,12 @@ class TestEcrecover(unittest.TestCase):
 
     def test_wycheproof_vectors(self):
         """
-        Wycheproof ECDSA verification vectors, with SHA-256 and SHA-512. A signature is
-        valid for a public key if and only if recovering it with the right `v` gives that
-        public key. The only exception are valid signatures with `x(R) = r + n`, which
-        need recovery ids 2 or 3, and the EVM `ecrecover` only takes `v` 27 or 28.
+        Wycheproof ECDSA verification vectors, with SHA-256 and SHA-512.
+
+        A signature is valid for a public key if and only if recovering it with the
+        right `v` gives that public key. The only exception are valid signatures with
+        `x(R) = r + n`, which need recovery ids 2 or 3, and the EVM `ecrecover` only
+        takes `v` 27 or 28.
         """
         tested_signature_count = 0
         for file_name in (
@@ -244,7 +246,7 @@ class TestEcrecover(unittest.TestCase):
         self.assertGreater(tested_signature_count, 500)
 
     def test_random_signatures(self):
-        """Low `s` and high `s` signatures recover the signer, and the other `v` gives the eth-keys address"""
+        """Low `s` and high `s` signatures recover the signer, and the other `v` gives the eth-keys address."""
         for message_hash, v, r, s, signer in build_secp256k1_signatures(50):
             self.assertEqual(safe_eth_native.ecrecover(message_hash, v, r, s), signer)
             # The other `v` gives another address
@@ -257,7 +259,7 @@ class TestEcrecover(unittest.TestCase):
             )
 
     def test_random_values_match_eth_keys(self):
-        """For random `r` and `s` (half of them have no point), both give the same address or no address"""
+        """For random `r` and `s` (half of them have no point), both give the same address or no address."""
         for _ in range(300):
             message_hash = os.urandom(32)
             v = random.choice((27, 28))
@@ -269,7 +271,7 @@ class TestEcrecover(unittest.TestCase):
             )
 
     def test_message_hash_edge_values(self):
-        """Hashes of zero, n and above n are reduced modulo n, like eth-keys"""
+        """Hashes of zero, n and above n are reduced modulo n, like eth-keys."""
         _, v, r, s, _ = build_secp256k1_signatures(1)[0]
         for message_hash_int in (
             0,
@@ -292,7 +294,7 @@ class TestEcrecover(unittest.TestCase):
         )
 
     def test_invalid_values_return_none(self):
-        """Values the EVM precompile rejects return `None` instead of raising"""
+        """Values the EVM precompile rejects return `None` instead of raising."""
         message_hash, v, r, s, _ = build_secp256k1_signatures(1)[0]
         # x = 5 has no point on secp256k1 (5**3 + 7 = 132 is not a square mod p)
         r_without_point = 5
@@ -339,12 +341,14 @@ class TestEcrecover(unittest.TestCase):
                 )
 
     def test_message_hash_must_be_32_bytes(self):
-        """A hash of another length raises `ValueError`, and a value that is not `bytes` raises `TypeError`"""
+        """A hash of another length raises `ValueError`, and a value that is not `bytes` raises `TypeError`."""
         message_hash, v, r, s, _ = build_secp256k1_signatures(1)[0]
         for invalid_message_hash in (b"", message_hash[:31], message_hash + b"\x00"):
-            with self.subTest(length=len(invalid_message_hash)):
-                with self.assertRaises(ValueError):
-                    safe_eth_native.ecrecover(invalid_message_hash, v, r, s)
+            with (
+                self.subTest(length=len(invalid_message_hash)),
+                self.assertRaises(ValueError),
+            ):
+                safe_eth_native.ecrecover(invalid_message_hash, v, r, s)
         for invalid_message_hash in (
             message_hash.hex(),
             bytearray(message_hash),
@@ -352,12 +356,14 @@ class TestEcrecover(unittest.TestCase):
             int.from_bytes(message_hash, "big"),
             None,
         ):
-            with self.subTest(message_hash=invalid_message_hash):
-                with self.assertRaises(TypeError):
-                    safe_eth_native.ecrecover(invalid_message_hash, v, r, s)
+            with (
+                self.subTest(message_hash=invalid_message_hash),
+                self.assertRaises(TypeError),
+            ):
+                safe_eth_native.ecrecover(invalid_message_hash, v, r, s)
 
     def test_other_types(self):
-        """`bytes` subclasses like `HexBytes` are accepted, `v`, `r` and `s` must be `int`"""
+        """`bytes` subclasses like `HexBytes` are accepted, `v`, `r` and `s` must be `int`."""
         message_hash, v, r, s, signer = build_secp256k1_signatures(1)[0]
         self.assertEqual(
             safe_eth_native.ecrecover(BytesSubclass(message_hash), v, r, s), signer
@@ -370,14 +376,14 @@ class TestEcrecover(unittest.TestCase):
             (v, r.to_bytes(32, "big"), s),
             (v, r, None),
         ):
-            with self.subTest(v=invalid_v, r=invalid_r, s=invalid_s):
-                with self.assertRaises(TypeError):
-                    safe_eth_native.ecrecover(
-                        message_hash, invalid_v, invalid_r, invalid_s
-                    )
+            with (
+                self.subTest(v=invalid_v, r=invalid_r, s=invalid_s),
+                self.assertRaises(TypeError),
+            ):
+                safe_eth_native.ecrecover(message_hash, invalid_v, invalid_r, invalid_s)
 
     def test_int_subclass_cannot_change_the_conversion(self):
-        """`r` and `s` are read as `int`, even when a subclass overrides `to_bytes`"""
+        """`r` and `s` are read as `int`, even when a subclass overrides `to_bytes`."""
 
         class ZeroBytesInt(int):
             def to_bytes(self, *args, **kwargs):
@@ -392,14 +398,14 @@ class TestEcrecover(unittest.TestCase):
         )
 
     def test_return_type(self):
-        """The signer is 20 `bytes`"""
+        """The signer is 20 `bytes`."""
         message_hash, v, r, s, _ = build_secp256k1_signatures(1)[0]
         signer = safe_eth_native.ecrecover(message_hash, v, r, s)
         self.assertIs(type(signer), bytes)
         self.assertEqual(len(signer), 20)
 
     def test_threads(self):
-        """Recovering from several threads at once, as the GIL is released while recovering"""
+        """Recovering from several threads at once, as the GIL is released while recovering."""
         signatures = build_secp256k1_signatures(25)
         with ThreadPoolExecutor(max_workers=8) as executor:
             recovered_signers = list(

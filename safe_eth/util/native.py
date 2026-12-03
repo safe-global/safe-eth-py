@@ -1,6 +1,7 @@
 """
-Makes eth-hash, so web3, eth-utils and eth-account, use the keccak256 of the native
-(Rust) extension ``safe-eth-native``
+Makes eth-hash, so web3, eth-utils and eth-account, use the native keccak256.
+
+The keccak256 comes from the native (Rust) extension ``safe-eth-native``
 """
 
 import os
@@ -20,7 +21,9 @@ EMPTY_INPUT_KECCAK256 = bytes.fromhex(
 
 class NativeKeccakPreimage(PreImageAPI):
     """
-    ``keccak.new()`` of eth-hash with the native keccak256. The data is kept and hashed
+    ``keccak.new()`` of eth-hash with the native keccak256.
+
+    The data is kept and hashed
     again on each ``digest()``, as the pycryptodome backend of eth-hash also keeps it to
     be able to copy. So each ``digest()`` costs the size of all the data so far, and many
     ``update()`` and ``digest()`` calls on the same object take quadratic time. Nothing in
@@ -43,6 +46,8 @@ class NativeKeccakPreimage(PreImageAPI):
 
 def check_native_keccak256() -> None:
     """
+    Check the native keccak256 against the known hash of an empty input.
+
     :raises ImportError: if the native keccak256 of an empty input is wrong, as all the
         hashes of the process would be wrong too
     """
@@ -54,8 +59,9 @@ def check_native_keccak256() -> None:
 
 def use_native_keccak_in_eth_hash() -> None:
     """
-    Make the native keccak256 the one of eth-hash, for ``keccak()`` and ``keccak.new()``,
-    so web3, eth-utils and eth-account use it, unless ``ETH_HASH_BACKEND`` selects an
+    Make eth-hash use the native keccak256, for ``keccak()`` and ``keccak.new()``.
+
+    Then web3, eth-utils and eth-account use it, unless ``ETH_HASH_BACKEND`` selects an
     eth-hash backend. eth-hash cannot register a new backend, so its ``hasher`` and
     ``preimage`` attributes are replaced.
 

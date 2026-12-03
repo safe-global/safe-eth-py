@@ -1,4 +1,4 @@
-# flake8: noqa F401
+# ruff: noqa: F401
 from .cowswap import CowswapOracle
 from .exceptions import (
     CannotGetPriceFromOracle,
@@ -40,6 +40,7 @@ __all__ = [
     "PoolTogetherOracle",
     "PriceOracle",
     "PricePoolOracle",
+    "SuperfluidOracle",
     "SushiswapOracle",
     "UnderlyingToken",
     "UniswapOracle",
@@ -47,5 +48,4 @@ __all__ = [
     "UniswapV3Oracle",
     "YearnOracle",
     "ZerionComposedOracle",
-    "SuperfluidOracle",
 ]

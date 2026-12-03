@@ -74,9 +74,7 @@ class SafeInfo:
 
 
 class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
-    """
-    Collection of methods and utilities to handle a Safe
-    """
+    """Collection of methods and utilities to handle a Safe."""
 
     # keccak256("fallback_manager.handler.address")
     FALLBACK_HANDLER_STORAGE_SLOT = (
@@ -97,7 +95,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     )
     _DEFAULT_VERSION = "1.5.0"
 
-    def __new__(
+    def __new__(  # noqa: PYI034
         cls,
         address: ChecksumAddress,
         ethereum_client: EthereumClient,
@@ -106,7 +104,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         **kwargs,
     ) -> "Safe":
         """
-        Factory that picks the concrete Safe implementation.
+        Pick the concrete Safe implementation.
 
         :param address: Safe proxy address
         :param ethereum_client: Client wrapper used to interact with the node
@@ -158,7 +156,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> str:
         """
-        Helper to consolidate the precedence rules for selecting the Safe version.
+        Apply the precedence rules for selecting the Safe version.
 
         :param address: Safe proxy address
         :param ethereum_client: Client used to query ``VERSION()``
@@ -177,7 +175,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     @classmethod
     def available_versions(cls) -> list[str]:
         """
-        Helpful utility for tooling that needs to know which Safe versions are bundled.
+        Get the Safe versions that are bundled, for tooling that needs to know them.
 
         :return: List of semantic versions, sorted ascending.
         """
@@ -193,7 +191,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         **kwargs,
     ) -> "Safe":
         """
-        Build a Safe without querying the chain for VERSION(). Existing call sites keep working but
+        Build a Safe without querying the chain for VERSION().
+
+        Existing call sites keep working but
         integrators that already know the version can bypass the RPC lookup.
 
         :param version: Semantic version to instantiate
@@ -240,6 +240,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         version: str | None = None,
     ):
         """
+        Build a Safe for the proxy at ``address``.
+
         :param address: Safe proxy address
         :param ethereum_client: Client wrapper used to interact with the node
         :param simulate_tx_accessor_address: Optional override for SimulateTxAccessor address
@@ -254,6 +256,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     @abstractmethod
     def get_version(self) -> str:
         """
+        Get the Safe Master Copy version.
+
         :return: String with Safe Master Copy semantic version, must match `retrieve_version()`
         """
         raise NotImplementedError
@@ -265,7 +269,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     @property
     def simulate_tx_accessor_address(self) -> ChecksumAddress:
         """
-        Address of the SimulateTxAccessor contract. Can be overridden via SAFE_SIMULATE_TX_ACCESSOR_ADDRESS env var.
+        Address of the SimulateTxAccessor contract.
+
+        Can be overridden via SAFE_SIMULATE_TX_ACCESSOR_ADDRESS env var.
         """
         if self._simulate_tx_accessor_address:
             return self._simulate_tx_accessor_address
@@ -294,6 +300,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     @cached_property
     def domain_separator(self) -> bytes | None:
         """
+        EIP721 DomainSeparator for the Safe.
+
         :return: EIP721 DomainSeparator for the Safe. Returns `None` if not supported (for Safes < 1.0.0)
         """
         try:
@@ -309,7 +317,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         deployer_account: LocalAccount,
     ) -> EthereumTxSent:
         """
-        Deploy master contract. Takes deployer_account (if unlocked in the node) or the deployer private key
+        Deploy master contract.
+
+        Takes deployer_account (if unlocked in the node) or the deployer private key
         Safe with version > v1.1.1 doesn't need to be initialized as it already has a constructor
 
         :param ethereum_client:
@@ -346,7 +356,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         self, safe_tx_gas: int, base_gas: int, gas_price: int, gas_token: str
     ) -> bool:
         """
-        Check safe has enough funds to pay for a tx
+        Check safe has enough funds to pay for a tx.
 
         :param safe_tx_gas: Safe tx gas
         :param base_gas: Data gas
@@ -370,8 +380,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         estimated_tx_gas: int,
     ) -> int:
         """
-        Calculate gas costs that are independent of the transaction execution(e.g. base transaction fee,
-        signature check, payment of the refund...)
+        Calculate gas costs that are independent of the transaction execution.
+
+        For example base transaction fee, signature check, payment of the refund...
 
         :param to:
         :param value:
@@ -455,13 +466,12 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> int:
         """
-        Estimate tx gas using safe `requiredTxGas` method
+        Estimate tx gas using safe `requiredTxGas` method.
 
         :return: int: Estimated gas
         :raises: CannotEstimateGas: If gas cannot be estimated
         :raises: ValueError: Cannot decode received data
         """
-
         safe_address = self.address
         data = data or b""
 
@@ -528,11 +538,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
             elif "result" in response_data:  # Nodes returning revert data as result
                 error_data = response_data["result"]
 
-            if error_data:
-                if "0x" in error_data:
-                    return parse_revert_data(
-                        HexBytes(error_data[error_data.find("0x") :])
-                    )
+            if error_data and "0x" in error_data:
+                return parse_revert_data(HexBytes(error_data[error_data.find("0x") :]))
 
         raise CannotEstimateGas(
             f"Received {response.status_code} - {response.content!r} from ethereum node"
@@ -542,6 +549,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         self, to: ChecksumAddress, value: int, data: EthereumData
     ) -> int:
         """
+        Estimate the tx gas with web3 `estimate_gas`.
+
         :param to:
         :param value:
         :param data:
@@ -564,7 +573,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         operation: SafeOperationLike,
     ) -> int:
         """
-        Try to get an estimation with Safe's `requiredTxGas`. If estimation is successful, try to set a gas limit and
+        Try to get an estimation with Safe's `requiredTxGas`.
+
+        If estimation is successful, try to set a gas limit and
         estimate again. If gas estimation is ok, same gas estimation should be returned, if it's less than required
         estimation will not be completed, so estimation was not accurate and gas limit needs to be increased.
 
@@ -623,7 +634,9 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         operation: SafeOperationLike,
     ) -> int:
         """
-        Estimate tx gas. Use `requiredTxGas` on the Safe contract and fallbacks to `eth_estimateGas` if that method
+        Estimate tx gas.
+
+        Use `requiredTxGas` on the Safe contract and fallbacks to `eth_estimateGas` if that method
         fails. Note: `eth_estimateGas` cannot estimate delegate calls
 
         :param to:
@@ -716,7 +729,6 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         :return:
         :raises: CannotRetrieveSafeInfoException
         """
-
         # FIXME for not initialized Safes `getModules` get into an infinite loop on the RPC
         try:
             contract = self.contract
@@ -812,6 +824,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     ) -> ChecksumAddress:
         """
         Retrieve the transaction guard address from storage.
+
         Transaction guard (previously just "guard") was implemented in v1.1.1.
 
         :param block_identifier:
@@ -832,6 +845,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
     ) -> ChecksumAddress:
         """
         Retrieve the module guard address from storage.
+
         Module guard was introduced in Safe v1.5.0.
 
         :param block_identifier:
@@ -851,6 +865,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         self, block_identifier: BlockIdentifier | None = "latest"
     ) -> ChecksumAddress:
         """
+        Get the implementation address of the Safe proxy.
+
         :param block_identifier:
         :return: Returns the implementation address. Multiple types of proxies are supported
         """
@@ -870,7 +886,8 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[ChecksumAddress]:
         """
-        Get modules enabled on the Safe
+        Get modules enabled on the Safe.
+
         From v1.1.1:
           - ``getModulesPaginated`` is available
           - ``getModules`` returns only 10 modules
@@ -987,8 +1004,11 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         safe_nonce: int | None = None,
     ) -> SafeTx:
         """
-        Allows to execute a Safe transaction confirmed by required number of owners and then pays the account
-        that submitted the transaction. The fees are always transferred, even if the user transaction fails
+        Build a Safe transaction for this Safe.
+
+        A Safe transaction is executed when it is confirmed by required number of owners and then pays
+        the account that submitted the transaction. The fees are always transferred, even if the user
+        transaction fails
 
         :param to: Destination address of Safe transaction
         :param value: Ether value of Safe transaction
@@ -1004,7 +1024,6 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         :param safe_nonce: Nonce of the safe (to calculate hash)
         :return: SafeTx
         """
-
         if safe_nonce is None:
             safe_nonce = self.retrieve_nonce()
         return SafeTx(
@@ -1043,7 +1062,7 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> EthereumTxSent:
         """
-        Build and send Safe tx
+        Build and send Safe tx.
 
         :param to:
         :param value:
@@ -1062,7 +1081,6 @@ class Safe(SafeCreator, ContractBase, metaclass=ABCMeta):
         :return: EthereumTxSent
         :raises: InvalidMultisigTx: If user tx cannot go through the Safe
         """
-
         safe_tx = self.build_multisig_tx(
             to,
             value,
@@ -1103,13 +1121,14 @@ class SafeV001(Safe):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy master contract. Takes deployer_account (if unlocked in the node) or the deployer private key
+        Deploy master contract.
+
+        Takes deployer_account (if unlocked in the node) or the deployer private key
 
         :param ethereum_client:
         :param deployer_account: Ethereum account
         :return: ``EthereumTxSent`` with the deployed contract address
         """
-
         safe_contract = get_safe_V0_0_1_contract(ethereum_client.w3)
         constructor_data = safe_contract.constructor().build_transaction(
             get_empty_tx_params()
@@ -1148,13 +1167,14 @@ class SafeV100(Safe):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy master contract. Takes deployer_account (if unlocked in the node) or the deployer private key
+        Deploy master contract.
+
+        Takes deployer_account (if unlocked in the node) or the deployer private key
 
         :param ethereum_client:
         :param deployer_account: Ethereum account
         :return: ``EthereumTxSent`` with the deployed contract address
         """
-
         safe_contract = get_safe_V1_0_0_contract(ethereum_client.w3)
         constructor_data = safe_contract.constructor().build_transaction(
             get_empty_tx_params()
@@ -1211,6 +1231,7 @@ class SafeV130(Safe):
 class SafeCompatibilityAdapter(Safe, ABC):
     """
     Adapter for Safe contracts v1.4.1 and later.
+
     Overrides some methods to handle API changes in newer contract versions.
     """
 
@@ -1232,7 +1253,9 @@ class SafeCompatibilityAdapter(Safe, ABC):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> int:
         """
-        Estimate tx gas. Use `SimulateTxAccessor` and `simulate` on the `CompatibilityFallHandler`
+        Estimate tx gas.
+
+        Use `SimulateTxAccessor` and `simulate` on the `CompatibilityFallHandler`
 
         :param to:
         :param value:
@@ -1260,7 +1283,7 @@ class SafeCompatibilityAdapter(Safe, ABC):
             ) from e
         try:
             # Simulate returns (uint256 estimate, bool success, bytes memory returnData)
-            estimate, success, return_data = eth_abi.decode(
+            estimate, success, _return_data = eth_abi.decode(
                 ["uint256", "bool", "bytes"], accessible_data
             )
             if not success:

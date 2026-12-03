@@ -52,9 +52,7 @@ class TestE2EBundlerClient(TestCase):
         )
 
     def test_get_user_operation_V07_by_hash(self):
-        """
-        Test UserOperation v0.7
-        """
+        """Test UserOperation v0.7."""
         for user_operation_v07_hash in [
             user_operation_v07_hash_1,
             user_operation_v07_hash_2,

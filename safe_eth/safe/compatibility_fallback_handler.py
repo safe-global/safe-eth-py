@@ -17,7 +17,7 @@ from safe_eth.eth.utils import get_empty_tx_params
 
 
 class CompatibilityFallbackHandler(ContractBase, metaclass=ABCMeta):
-    def __new__(
+    def __new__(  # noqa: PYI034
         cls, *args, version: str = "1.5.0", **kwargs
     ) -> "CompatibilityFallbackHandler":
         if cls is not CompatibilityFallbackHandler:
@@ -37,7 +37,7 @@ class CompatibilityFallbackHandler(ContractBase, metaclass=ABCMeta):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy Proxy Factory contract
+        Deploy Proxy Factory contract.
 
         :param ethereum_client:
         :param deployer_account: Ethereum Account

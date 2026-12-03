@@ -5,9 +5,7 @@ from .test_safe import TestSafe as BaseTestSafe  # So it's not run twice by pyte
 class TestSafeV141(BaseTestSafe):
     @property
     def safe_contract(self):
-        """
-        :return: Safe Contract v1.4.1
-        """
+        """Safe Contract v1.4.1."""
         return self.safe_contract_V1_4_1
 
     def deploy_test_safe(self, *args, **kwargs):

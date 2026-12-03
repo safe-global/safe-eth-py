@@ -1,5 +1,6 @@
 import logging
 from functools import cached_property
+from typing import ClassVar
 
 from eth_abi.exceptions import DecodingError
 from web3.exceptions import Web3Exception
@@ -17,14 +18,14 @@ EXPECTED_RATE_PRECISION = 1e18
 
 class KyberOracle(PriceOracle):
     """
-    KyberSwap Legacy Oracle
+    KyberSwap Legacy Oracle.
 
     https://docs.kyberswap.com/Legacy/addresses/addresses-mainnet
     """
 
     # This is the `tokenAddress` they use for ETH ¯\_(ツ)_/¯
     ETH_TOKEN_ADDRESS = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"
-    ADDRESSES = {
+    ADDRESSES: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.MAINNET: "0x9AAb3f75489902f3a48495025729a0AF77d4b11e",
         EthereumNetwork.RINKEBY: "0x0d5371e5EE23dec7DF251A8957279629aa79E9C5",
         EthereumNetwork.ROPSTEN: "0xd719c34261e099Fdb33030ac8909d5788D3039C4",
@@ -36,6 +37,8 @@ class KyberOracle(PriceOracle):
         kyber_network_proxy_address: str | None = None,
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param kyber_network_proxy_address: https://developer.kyber.network/docs/MainnetEnvGuide/#contract-addresses
         """
@@ -49,6 +52,8 @@ class KyberOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """

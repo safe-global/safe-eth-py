@@ -1,5 +1,6 @@
 """
 Creates a PR with the necessary changes to add the new addresses.
+
 Verify and apply the necessary changes.
 """
 
@@ -393,7 +394,7 @@ def execute_issue_changes() -> None:
 
     chain_enum_name = get_chain_enum_name(chain_id)
     if not chain_enum_name:
-        return None
+        return
 
     branch_name = create_issue_branch(repo, chain_id, version)
 
@@ -480,7 +481,7 @@ def commit_linter_fixes() -> None:
         print("No linter changes to commit.")
         return
 
-    repo_root = pathlib.Path(".").resolve()
+    repo_root = pathlib.Path.cwd()
     parent = repo.get_branch(branch).commit
     blobs = []
     for f in files:

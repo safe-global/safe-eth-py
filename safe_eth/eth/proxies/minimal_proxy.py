@@ -9,7 +9,7 @@ from .proxy import Proxy
 
 class MinimalProxy(Proxy):
     """
-    Minimal proxy implementation, following EIP-1167
+    Minimal proxy implementation, following EIP-1167.
 
     https://eips.ethereum.org/EIPS/eip-1167
     """
@@ -17,6 +17,8 @@ class MinimalProxy(Proxy):
     @staticmethod
     def get_deployment_data(implementation_address: ChecksumAddress) -> bytes:
         """
+        Build the deployment data for a minimal proxy.
+
         :param implementation_address: Contract address the Proxy will point to
         :return: Deployment data for a minimal proxy pointing to the given `contract_address`
         """
@@ -29,7 +31,9 @@ class MinimalProxy(Proxy):
     @staticmethod
     def get_expected_code(implementation_address: ChecksumAddress) -> bytes:
         """
-        This method is only relevant to do checks and make sure the code deployed is the one expected
+        Get the expected code of a minimal proxy.
+
+        Only relevant to do checks and make sure the code deployed is the one expected.
 
         :param implementation_address:
         :return: Expected code for a given `contract_address`
@@ -44,8 +48,10 @@ class MinimalProxy(Proxy):
         self, block_identifier: BlockIdentifier | None = "latest"
     ) -> ChecksumAddress:
         """
+        Get the address of the singleton contract the Proxy points to.
+
         Minimal proxies cannot be upgraded, so the address comes from the cached code
-        and ``block_identifier`` is not used
+        and ``block_identifier`` is not used.
 
         :return: Address for the singleton contract the Proxy points to
         """

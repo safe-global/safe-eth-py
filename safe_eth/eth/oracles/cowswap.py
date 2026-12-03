@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 class CowswapOracle(PriceOracle):
     """
-    CowSwap Oracle implementation
+    CowSwap Oracle implementation.
 
     https://docs.cow.fi/off-chain-services/api
     """
@@ -26,6 +26,8 @@ class CowswapOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         """
         self.ethereum_client = ethereum_client
@@ -38,6 +40,8 @@ class CowswapOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if CowSwap is available.
+
         :param ethereum_client:
         :return: `True` if CowSwap is available for the EthereumClient provided, `False` otherwise
         """
