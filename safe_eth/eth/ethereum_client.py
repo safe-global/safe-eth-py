@@ -5,6 +5,7 @@ from functools import cache, cached_property, wraps
 from logging import getLogger
 from typing import (
     Any,
+    ClassVar,
     NamedTuple,
     NoReturn,
     Optional,
@@ -143,8 +144,9 @@ _TX_ERROR_MAPPING: dict[str, type[Exception]] = {
 
 def map_tx_exception(exc: Exception) -> NoReturn:
     """
-    Re-raise ``exc`` as a typed exception based on its message, or re-raise it
-    unchanged. Shared between the sync and async tx-sending wrappers.
+    Re-raise ``exc`` as a typed exception based on its message, or unchanged.
+
+    Shared between the sync and async tx-sending wrappers.
     """
     str_exc = str(exc).lower()
     for reason, custom_exception in _TX_ERROR_MAPPING.items():
@@ -187,6 +189,8 @@ def build_jsonrpc_batch_payload(
 
 def format_tx_traces(tx_hash: EthereumHash, tx_traces: Any) -> list[FilterTrace]:
     """
+    Decode the raw traces of a tx.
+
     :param tx_hash: Tx the traces belong to, used in the error message
     :param tx_traces: Raw ``trace_transaction`` result
     :return: Decoded traces
@@ -204,8 +208,9 @@ def process_raw_batch_results(
     results: Any, payload_chunk: Sequence[dict[str, Any]]
 ) -> Iterable[Any]:
     """
-    Validate a JSON-RPC batch response and yield the ``result`` of each entry,
-    sorted by ``id`` (some nodes like Erigon answer out of order).
+    Validate a JSON-RPC batch response and yield the ``result`` of each entry.
+
+    The results are sorted by ``id`` (some nodes like Erigon answer out of order).
 
     :param results: Parsed JSON response for ``payload_chunk``
     :param payload_chunk: The request payload that produced ``results``
@@ -380,7 +385,9 @@ DEFAULT_ETHEREUM_NODE_URL = URI("http://localhost:8545")
 @cache
 def get_auto_ethereum_client() -> "EthereumClient":
     """
-    Use environment variables to configure `EthereumClient` and build a singleton:
+    Build a singleton `EthereumClient` configured with environment variables.
+
+    Environment variables:
         - `ETHEREUM_NODE_URL`: `http://localhost:8545` by default.
         - `ETHEREUM_RPC_TIMEOUT`: `10` by default.
         - `ETHEREUM_RPC_SLOW_TIMEOUT`: `60` by default.
@@ -391,7 +398,7 @@ def get_auto_ethereum_client() -> "EthereumClient":
     :return: A configured singleton of EthereumClient
     """
     try:
-        from django.conf import settings
+        from django.conf import settings  # noqa: PLC0415
 
         ethereum_node_url = settings.ETHEREUM_NODE_URL
     except ModuleNotFoundError:
@@ -400,11 +407,11 @@ def get_auto_ethereum_client() -> "EthereumClient":
         )
     return EthereumClient(
         ethereum_node_url,
-        provider_timeout=int(os.environ.get("ETHEREUM_RPC_TIMEOUT", 10)),
-        slow_provider_timeout=int(os.environ.get("ETHEREUM_RPC_SLOW_TIMEOUT", 60)),
-        retry_count=int(os.environ.get("ETHEREUM_RPC_RETRY_COUNT", 1)),
+        provider_timeout=int(os.environ.get("ETHEREUM_RPC_TIMEOUT", "10")),
+        slow_provider_timeout=int(os.environ.get("ETHEREUM_RPC_SLOW_TIMEOUT", "60")),
+        retry_count=int(os.environ.get("ETHEREUM_RPC_RETRY_COUNT", "1")),
         batch_request_max_size=int(
-            os.environ.get("ETHEREUM_RPC_BATCH_REQUEST_MAX_SIZE", 500)
+            os.environ.get("ETHEREUM_RPC_BATCH_REQUEST_MAX_SIZE", "500")
         ),
         ccip_read_enabled=get_bool_env("ETHEREUM_RPC_CCIP_READ_ENABLED"),
     )
@@ -430,7 +437,7 @@ class BatchCallManager(EthereumClientManager):
         batch_size: int | None = None,
     ) -> list[Any | None]:
         """
-        Do batch requests of multiple contract calls (`eth_call`)
+        Do batch requests of multiple contract calls (`eth_call`).
 
         :param payloads: Iterable of Dictionaries with at least {'data': '<hex-string>',
             'output_type': <solidity-output-type>, 'to': '<checksummed-address>'}. `from` can also be provided and if
@@ -478,7 +485,7 @@ class BatchCallManager(EthereumClientManager):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[Any | None]:
         """
-        Do batch requests of multiple contract calls
+        Do batch requests of multiple contract calls.
 
         :param contract_functions: Iterable of contract functions using web3.py contracts. For instance, a valid
             argument would be [erc20_contract.functions.balanceOf(address), erc20_contract.functions.decimals()]
@@ -530,9 +537,11 @@ class BatchCallManager(EthereumClientManager):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[Any | None]:
         """
-        Do batch requests using the same function to multiple address. ``batch_call`` could be used to achieve that,
+        Do batch requests using the same function to multiple address.
+
+        ``batch_call`` could be used to achieve that,
         but generating the ContractFunction is slow, so this function allows to use the same contract_function for
-        multiple addresses
+        multiple addresses.
 
         :param contract_function:
         :param contract_addresses:
@@ -541,7 +550,6 @@ class BatchCallManager(EthereumClientManager):
         :param block_identifier:
         :return:
         """
-
         if contract_function is None:
             raise ValueError("Contract function is required")
 
@@ -562,8 +570,9 @@ class BatchCallManager(EthereumClientManager):
         from_address: ChecksumAddress | None = None,
     ) -> list[dict[str, Any]]:
         """
-        Build ``batch_call_custom`` payloads reusing the same function for many addresses
-        (pure, shared with async).
+        Build ``batch_call_custom`` payloads that reuse one function for many addresses.
+
+        Pure, shared with async.
         """
         # Build transaction needs an `address` set, but we don't want to mutate
         # the caller's contract_function — preserve and restore it.
@@ -594,9 +603,7 @@ class BatchCallManager(EthereumClientManager):
 
 
 class Erc20Manager(EthereumClientManager):
-    """
-    Manager for ERC20 operations
-    """
+    """Manager for ERC20 operations."""
 
     # keccak('Transfer(address,address,uint256)')
     # ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef
@@ -686,7 +693,7 @@ class Erc20Manager(EthereumClientManager):
         self, address: ChecksumAddress, token_address: ChecksumAddress
     ) -> int:
         """
-        Get balance of address for `erc20_address`
+        Get balance of address for `erc20_address`.
 
         :param address: owner address
         :param token_address: erc20 token address
@@ -705,14 +712,13 @@ class Erc20Manager(EthereumClientManager):
         include_native_balance: bool = True,
     ) -> list[BalanceDict]:
         """
-        Get balances for Ether and tokens for an `address`
+        Get balances for Ether and tokens for an `address`.
 
         :param address: Owner address checksummed
         :param token_addresses: token addresses to check
         :param include_native_balance: if `True` returns also the native token balance
         :return: ``List[BalanceDict]``
         """
-
         balances = self.ethereum_client.batch_call_same_function(
             get_erc20_contract(self.ethereum_client.w3).functions.balanceOf(address),
             token_addresses,
@@ -747,6 +753,7 @@ class Erc20Manager(EthereumClientManager):
     def _build_fn_call_data(w3: Web3, erc20_address: ChecksumAddress, fn_name: str):
         """
         Build the calldata for a no-arg ERC20 function (``name``, ``symbol``...).
+
         Pure helper (no I/O) shared with the async client.
         """
         erc20 = get_erc20_contract(w3, erc20_address)
@@ -772,8 +779,9 @@ class Erc20Manager(EthereumClientManager):
 
     def get_info(self, erc20_address: ChecksumAddress) -> Erc20Info:
         """
-        Get erc20 information (`name`, `symbol` and `decimals`). Use batching to get
-        all info in the same request.
+        Get erc20 information (`name`, `symbol` and `decimals`).
+
+        Use batching to get all info in the same request.
 
         :param erc20_address:
         :return: Erc20Info
@@ -844,7 +852,9 @@ class Erc20Manager(EthereumClientManager):
         token_address: ChecksumAddress | None = None,
     ) -> list[LogReceiptDecoded]:
         """
-        Get events for erc20 and erc721 transfers from and to an `address`. We decode it manually.
+        Get events for erc20 and erc721 transfers from and to an `address`.
+
+        We decode it manually.
         Example of an erc20 event:
 
         .. code-block:: python
@@ -955,9 +965,11 @@ class Erc20Manager(EthereumClientManager):
         self, events_per_topic: Sequence[Sequence[LogReceipt]]
     ) -> list[LogReceiptDecoded]:
         """
-        Decode and sort transfer events, picking valid ERC20/ERC721 Transfer events
-        (both share the same signature) and deduplicating events that match more than
-        one topics filter (e.g. a transfer where both ``from`` and ``to`` are searched).
+        Decode and sort transfer events.
+
+        Pick valid ERC20/ERC721 Transfer events (both share the same signature) and
+        deduplicate events that match more than one topics filter (e.g. a transfer
+        where both ``from`` and ``to`` are searched).
         """
         erc20_events: list[LogReceiptDecoded] = []
         seen: set = set()
@@ -982,8 +994,10 @@ class Erc20Manager(EthereumClientManager):
         token_address: str | None = None,
     ) -> list[dict[str, Any]]:
         """
+        Get events for erc20/erc721 transfers.
+
         DON'T USE, it will fail in some cases until they fix https://github.com/ethereum/web3.py/issues/1351
-        Get events for erc20/erc721 transfers. At least one of `from_address`, `to_address` or `token_address` must be
+        At least one of `from_address`, `to_address` or `token_address` must be
         defined. Example of decoded event:
 
         .. code-block:: python
@@ -1042,7 +1056,7 @@ class Erc20Manager(EthereumClientManager):
         gas: int | None = None,
     ) -> bytes:
         """
-        Send tokens to address
+        Send tokens to address.
 
         :param to:
         :param amount:
@@ -1078,7 +1092,7 @@ class Erc721Manager(EthereumClientManager):
         self, address: ChecksumAddress, token_address: ChecksumAddress
     ) -> int:
         """
-        Get balance of address for `erc20_address`
+        Get balance of address for `erc20_address`.
 
         :param address: owner address
         :param token_address: erc721 token address
@@ -1094,8 +1108,9 @@ class Erc721Manager(EthereumClientManager):
         self, address: ChecksumAddress, token_addresses: Sequence[ChecksumAddress]
     ) -> list[TokenBalance]:
         """
-        Get balances for tokens for an `address`. If there's a problem with a token_address `0` will be
-        returned for balance
+        Get balances for tokens for an `address`.
+
+        If there's a problem with a token_address `0` will be returned for balance.
 
         :param address: Owner address checksummed
         :param token_addresses: token addresses to check
@@ -1137,8 +1152,9 @@ class Erc721Manager(EthereumClientManager):
 
     def get_info(self, token_address: ChecksumAddress) -> Erc721Info:
         """
-        Get erc721 information (`name`, `symbol`). Use batching to get
-        all info in the same request.
+        Get erc721 information (`name`, `symbol`).
+
+        Use batching to get all info in the same request.
 
         :param token_address:
         :return: Erc721Info
@@ -1162,6 +1178,8 @@ class Erc721Manager(EthereumClientManager):
         self, token_addresses_with_token_ids: Sequence[tuple[ChecksumAddress, int]]
     ) -> list[ChecksumAddress | None]:
         """
+        Get the owners of erc721 tokens.
+
         :param token_addresses_with_token_ids: Tuple(token_address: str, token_id: int)
         :return: List of owner addresses, `None` if not found
         """
@@ -1187,6 +1205,8 @@ class Erc721Manager(EthereumClientManager):
         self, token_addresses_with_token_ids: Sequence[tuple[ChecksumAddress, int]]
     ) -> list[str | None]:
         """
+        Get the token uris of erc721 tokens.
+
         :param token_addresses_with_token_ids: Tuple(token_address: str, token_id: int)
         :return: List of token_uris, `None` if not found
         """
@@ -1209,7 +1229,9 @@ class TracingManager(EthereumClientManager):
         self, internal_txs: Sequence[dict[str, Any]]
     ) -> Sequence[dict[str, Any]]:
         """
-        Filter out errored transactions (traces that are errored or that have an errored parent)
+        Filter out errored transactions.
+
+        These are traces that are errored or that have an errored parent.
 
         :param internal_txs: Traces for the SAME ethereum tx, sorted ascending by `trace_address`
             `sorted(t, key = lambda i: i['traceAddress'])`. It's the default output from methods returning `traces` like
@@ -1241,6 +1263,8 @@ class TracingManager(EthereumClientManager):
         skip_delegate_calls: bool = False,
     ) -> dict[str, Any] | None:
         """
+        Get the parent trace of a trace.
+
         :param tx_hash:
         :param trace_address:
         :param number_traces: Number of traces to skip, by default get the immediately previous one
@@ -1286,6 +1310,8 @@ class TracingManager(EthereumClientManager):
         remove_calls: bool = False,
     ) -> list[FilterTrace]:
         """
+        Get the children of a trace.
+
         :param tx_hash:
         :param trace_address:
         :param remove_delegate_calls: If True remove delegate calls from result
@@ -1316,14 +1342,11 @@ class TracingManager(EthereumClientManager):
                 trace_address_len + 1 == len(trace["traceAddress"])
                 and trace_address == trace["traceAddress"][:-1]
             ):
-                if (
-                    remove_delegate_calls
-                    and trace["action"].get("callType") == "delegatecall"
-                ):
-                    pass
-                elif remove_calls and trace["action"].get("callType") == "call":
-                    pass
-                else:
+                call_type = trace["action"].get("callType")
+                is_removed_call = (
+                    remove_delegate_calls and call_type == "delegatecall"
+                ) or (remove_calls and call_type == "call")
+                if not is_removed_call:
                     traces.append(trace)
         return traces
 
@@ -1349,6 +1372,8 @@ class TracingManager(EthereumClientManager):
 
     def trace_transaction(self, tx_hash: EthereumHash) -> list[FilterTrace]:
         """
+        Get the traces of a tx.
+
         :param tx_hash:
         :return: List of internal txs for `tx_hash`
         :raises TraceNotFound: If the node does not know the tx
@@ -1364,6 +1389,8 @@ class TracingManager(EthereumClientManager):
         self, tx_hashes: Sequence[EthereumHash]
     ) -> list[list[FilterTrace]]:
         """
+        Get the traces of multiple txs.
+
         :param tx_hashes:
         :return: For every `tx_hash` a list of internal txs (in the same order as the `tx_hashes` were provided)
         :raises TraceNotFound: If the node does not know one of the txs
@@ -1392,7 +1419,7 @@ class TracingManager(EthereumClientManager):
         count: int | None = None,
     ) -> list[FilterTrace]:
         """
-        Get events using ``trace_filter`` method
+        Get events using ``trace_filter`` method.
 
         :param from_block: Quantity or Tag - (optional) From this block. `0` is not working, it needs to be `>= 1`
         :param to_block: Quantity or Tag - (optional) To this block.
@@ -1462,7 +1489,6 @@ class TracingManager(EthereumClientManager):
                     'type': 'suicide'
                 }
             ]
-
         """
         parameters = self._build_trace_filter_params(
             from_block, to_block, from_address, to_address, after, count
@@ -1499,7 +1525,9 @@ class TracingManager(EthereumClientManager):
 
 class EthereumClient:
     """
-    Manage ethereum operations. Uses web3 for the most part, but some other stuff is implemented from scratch.
+    Manage ethereum operations.
+
+    Uses web3 for the most part, but some other stuff is implemented from scratch.
     Note: If you want to use `pending` state with `Parity`, it must be run with `--pruning=archive` or `--force-sealing`
     """
 
@@ -1516,6 +1544,8 @@ class EthereumClient:
         ccip_read_enabled: bool = False,
     ):
         """
+        Build the client.
+
         :param ethereum_node_url: Ethereum RPC uri
         :param provider_timeout: Timeout for regular RPC queries
         :param slow_provider_timeout: Timeout for slow (tracing, logs...) and custom RPC queries
@@ -1565,7 +1595,9 @@ class EthereumClient:
 
     def _adjust_w3(self, *w3s: Web3 | AsyncWeb3) -> None:
         """
-        Apply this client's settings to every ``Web3`` instance it builds:
+        Apply this client's settings to every ``Web3`` instance it builds.
+
+        Settings:
 
         - Remove ``attrdict`` middleware: don't spend resources converting
           dictionaries to attribute dictionaries.
@@ -1593,7 +1625,7 @@ class EthereumClient:
         self, payload: Sequence[dict[str, Any]], batch_size: int | None = None
     ) -> Iterable[dict[str, Any] | None | list[dict[str, Any]]]:
         """
-        Perform a raw batch JSON RPC call
+        Perform a raw batch JSON RPC call.
 
         :param payload: Batch request payload. Make sure all provided `ids` inside the payload are different
         :param batch_size: If `payload` length is bigger than size, it will be split into smaller chunks before
@@ -1603,7 +1635,6 @@ class EthereumClient:
         :raises ValueError: If the node answers with a non ok status or an invalid batch
             response
         """
-
         batch_size = batch_size or self.batch_request_max_size
 
         for payload_chunk in chunks(payload, batch_size):
@@ -1631,7 +1662,9 @@ class EthereumClient:
 
     def clear_cache(self) -> None:
         """
-        Clear the per-instance cache (chainId, client version, EIP1559 support...).
+        Clear the per-instance cache.
+
+        It holds the chainId, client version, EIP1559 support...
         """
         self._cache.clear()
 
@@ -1641,6 +1674,8 @@ class EthereumClient:
 
     def get_chain_id(self) -> int:
         """
+        Get the chain id.
+
         :return: ChainId returned by the RPC `eth_chainId` method. It should never change, so it's cached.
         """
         if "chain_id" not in self._cache:
@@ -1648,17 +1683,16 @@ class EthereumClient:
         return self._cache["chain_id"]
 
     def get_client_version(self) -> str:
-        """
-        :return: RPC version information
-        """
+        """Return the RPC version information."""
         if "client_version" not in self._cache:
             self._cache["client_version"] = self.w3.client_version
         return self._cache["client_version"]
 
     def get_network(self) -> EthereumNetwork:
         """
-        Get network name based on the chainId. This method is not cached as the method for getting the
-        `chainId` already is.
+        Get network name based on the chainId.
+
+        This method is not cached as the method for getting the `chainId` already is.
 
         :return: EthereumNetwork based on the chainId. If network is not
             on our list, `EthereumNetwork.UNKNOWN` is returned
@@ -1667,7 +1701,9 @@ class EthereumClient:
 
     def get_singleton_factory_address(self) -> ChecksumAddress | None:
         """
-        Get singleton factory address if available. Try the singleton managed by Safe by default unless
+        Get singleton factory address if available.
+
+        Try the singleton managed by Safe by default unless
         SAFE_SINGLETON_FACTORY_ADDRESS environment variable is defined.
 
         More info: https://github.com/safe-global/safe-singleton-factory
@@ -1685,9 +1721,7 @@ class EthereumClient:
         return self._cache["singleton_factory_address"]
 
     def is_eip1559_supported(self) -> bool:
-        """
-        :return: `True` if EIP1559 is supported by the node, `False` otherwise
-        """
+        """Return `True` if EIP1559 is supported by the node, `False` otherwise."""
         if "is_eip1559_supported" not in self._cache:
             try:
                 self.w3.eth.fee_history(1, "latest", reward_percentiles=[50])
@@ -1697,8 +1731,8 @@ class EthereumClient:
         return self._cache["is_eip1559_supported"]
 
     @cached_property
-    def multicall(self) -> Optional["Multicall"]:  # type: ignore # noqa F821
-        from .multicall import Multicall
+    def multicall(self) -> Optional["Multicall"]:  # type: ignore # noqa: F821
+        from .multicall import Multicall  # noqa: PLC0415
 
         try:
             return Multicall(self)
@@ -1715,7 +1749,9 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[bytes | Any | None]:
         """
-        Call multiple functions. ``Multicall`` contract by MakerDAO will be used by default if available
+        Call multiple functions.
+
+        ``Multicall`` contract by MakerDAO will be used by default if available.
 
         :param contract_functions:
         :param from_address: Only available when ``Multicall`` is not used
@@ -1754,7 +1790,9 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[bytes | Any | None]:
         """
-        Call the same function in multiple contracts. Way more optimal than using ``batch_call`` generating multiple
+        Call the same function in multiple contracts.
+
+        Way more optimal than using ``batch_call`` generating multiple
         ``ContractFunction`` objects.
 
         :param contract_function:
@@ -1796,6 +1834,7 @@ class EthereumClient:
         deterministic: bool = True,
     ) -> EthereumTxSent:
         """
+        Deploy a contract and initialize it.
 
         :param deployer_account:
         :param constructor_data:
@@ -1811,10 +1850,10 @@ class EthereumClient:
         )
         tx_hash: HexBytes | None = None
         tx: TxParams | None = None
-        for data in (constructor_data, initializer_data):
+        for data_to_send in (constructor_data, initializer_data):
             # Because initializer_data is not mandatory
-            if data:
-                data = HexBytes(data)
+            if data_to_send:
+                data = HexBytes(data_to_send)
                 tx = {
                     "from": deployer_account.address,
                     "data": data,
@@ -1866,8 +1905,10 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = "latest",
     ):
         """
-        Get nonce for account. `getTransactionCount` is the only method for what `pending` is currently working
-        (Geth and Parity)
+        Get nonce for account.
+
+        `getTransactionCount` is the only method for what `pending` is currently working
+        (Geth and Parity).
 
         :param address:
         :param block_identifier:
@@ -1888,7 +1929,7 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = None,
     ) -> int:
         """
-        Estimate gas calling `eth_estimateGas`
+        Estimate gas calling `eth_estimateGas`.
 
         :param from_:
         :param to:
@@ -1924,7 +1965,7 @@ class EthereumClient:
     @staticmethod
     def estimate_data_gas(data: bytes):
         """
-        Estimate gas costs only for "storage" of the ``data`` bytes provided
+        Estimate gas costs only for "storage" of the ``data`` bytes provided.
 
         :param data:
         :return:
@@ -1942,6 +1983,8 @@ class EthereumClient:
         self, tx_speed: TxSpeed = TxSpeed.NORMAL
     ) -> tuple[int, int]:
         """
+        Estimate the EIP1559 fees.
+
         Check https://github.com/ethereum/execution-apis/blob/main/src/eth/fee_market.json#L15
 
         :return: Tuple[BaseFeePerGas, MaxPriorityFeePerGas]
@@ -1952,7 +1995,7 @@ class EthereumClient:
         return self._parse_fee_history(result)
 
     # Reward percentile per transaction speed for `eth_feeHistory`
-    _TX_SPEED_PERCENTILE: dict[TxSpeed, int] = {
+    _TX_SPEED_PERCENTILE: ClassVar[dict[TxSpeed, int]] = {
         TxSpeed.SLOWEST: 0,
         TxSpeed.VERY_SLOW: 10,
         TxSpeed.SLOW: 25,
@@ -1977,6 +2020,8 @@ class EthereumClient:
         self, tx: TxParams, tx_speed: TxSpeed = TxSpeed.NORMAL
     ) -> TxParams:
         """
+        Set the EIP1559 fees in a copy of ``tx``.
+
         :return: TxParams in EIP1559 format
         :raises: ValueError if EIP1559 not supported
         """
@@ -2145,6 +2190,7 @@ class EthereumClient:
     ) -> TxParams:
         """
         Build tx params dictionary.
+
         If an existing TxParams dictionary is provided the fields will be replaced by the provided ones
 
         :param from_address:
@@ -2157,7 +2203,6 @@ class EthereumClient:
         :param tx_params: An existing TxParams dictionary will be replaced by the provided values
         :return:
         """
-
         new_tx_params: TxParams = tx_params if tx_params is not None else {}
 
         if from_address:
@@ -2201,8 +2246,9 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = "pending",
     ) -> HexBytes:
         """
-        Send a tx using an unlocked public key in the node or a private key. Both `public_key` and
-        `private_key` cannot be `None`
+        Send a tx using an unlocked public key in the node or a private key.
+
+        Both `public_key` and `private_key` cannot be `None`.
 
         :param tx:
         :param private_key:
@@ -2211,7 +2257,6 @@ class EthereumClient:
         :param block_identifier: For nonce calculation, recommended is `pending`
         :return: tx hash
         """
-
         # TODO Refactor this method, it's not working well with new version of the nodes
         if private_key:
             address = Account.from_key(private_key).address
@@ -2247,15 +2292,17 @@ class EthereumClient:
                         # processed
                         tx_hash = signed_tx.hash
                         logger.error(
-                            f"Transaction with tx-hash={tx_hash.hex()} already imported: {str(e)}"
+                            "Transaction with tx-hash=%s already imported: %s",
+                            tx_hash.hex(),
+                            e,
                         )
                         return tx_hash
                 elif public_key:
                     tx["from"] = address
                     return self.send_transaction(tx)
-            except ReplacementTransactionUnderpriced as e:
+            except ReplacementTransactionUnderpriced:
                 if not retry or not number_errors:
-                    raise e
+                    raise
                 current_nonce = tx["nonce"]
                 tx["nonce"] = max(
                     current_nonce + 1,
@@ -2270,9 +2317,9 @@ class EthereumClient:
                     tx["nonce"],
                 )
                 number_errors -= 1
-            except InvalidNonce as e:
+            except InvalidNonce:
                 if not retry or not number_errors:
-                    raise e
+                    raise
                 logger.error(
                     "address=%s Tx with invalid nonce=%d, retrying recovering nonce again",
                     address,
@@ -2300,7 +2347,7 @@ class EthereumClient:
         block_identifier: BlockIdentifier | None = "pending",
     ) -> bytes:
         """
-        Send ether using configured account
+        Send ether using configured account.
 
         :param private_key: to
         :param to: to
@@ -2312,7 +2359,6 @@ class EthereumClient:
         :param block_identifier: Block identifier for nonce calculation
         :return: tx_hash
         """
-
         assert fast_is_checksum_address(to)
 
         account = Account.from_key(private_key)
@@ -2337,7 +2383,7 @@ class EthereumClient:
         self, tx_hash: EthereumHash, confirmations: int
     ) -> bool:
         """
-        Check tx hash and make sure it has the confirmations required
+        Check tx hash and make sure it has the confirmations required.
 
         :param tx_hash: Hash of the tx
         :param confirmations: Minimum number of confirmations required

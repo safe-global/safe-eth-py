@@ -87,6 +87,8 @@ def _get_safe_tx_eip712_layout(safe_version: str) -> _SafeTxEip712Layout:
 
 def _build_safe_tx_eip712_layout(safe_version: str) -> _SafeTxEip712Layout:
     """
+    Build the EIP-712 layout of the Safe transaction for a Safe version.
+
     :return: EIP-712 layout of the version. Safes < 1.0.0 call the base gas field
         ``dataGas``, and Safes >= 1.3.0 have the ``chainId`` in the domain
     """
@@ -106,7 +108,7 @@ _get_cached_safe_tx_eip712_layout = lru_cache(maxsize=32)(_build_safe_tx_eip712_
 
 
 class _NotEncodedByFastPath(Exception):
-    """A value the generic EIP-712 encoder has to handle, to keep its result or error"""
+    """A value the generic EIP-712 encoder has to handle, to keep its result or error."""
 
 
 def _encode_uint_word(value: Any, max_value: int = _MAX_UINT256) -> bytes:
@@ -117,6 +119,8 @@ def _encode_uint_word(value: Any, max_value: int = _MAX_UINT256) -> bytes:
 
 def _encode_address_word(value: Any) -> bytes:
     """
+    Encode an address as an ABI word.
+
     :return: the address as a 32 bytes word, for the address formats the ABI encoder
         takes: 20 bytes, or ``0x`` and 40 hex characters, lowercase, uppercase or with
         a valid checksum
@@ -159,6 +163,8 @@ class SafeTx:
         chain_id: int | None = None,
     ):
         """
+        Build a Safe transaction.
+
         :param ethereum_client:
         :param safe_address:
         :param to:
@@ -177,7 +183,6 @@ class SafeTx:
         :param chain_id: Ethereum network chain_id is used in hash calculation for Safes >= 1.3.0. If not provided,
         it will be retrieved from the provided ethereum_client
         """
-
         self.ethereum_client = ethereum_client
         self.safe_address = safe_address
         self.to = to or NULL_ADDRESS
@@ -267,6 +272,8 @@ class SafeTx:
         self, layout: _SafeTxEip712Layout, safe_nonce: int
     ) -> bytes:
         """
+        Encode the EIP-712 preimage of the ``safeTxHash`` without the generic encoder.
+
         :raises _NotEncodedByFastPath: for a value the direct encoding does not take
         """
         domain_words = [layout.domain_type_hash]
@@ -295,6 +302,8 @@ class SafeTx:
     @property
     def safe_tx_hash_preimage(self) -> HexBytes:
         """
+        EIP-712 preimage of the ``safeTxHash``.
+
         :return: EIP-712 preimage of the ``safeTxHash``. The Safe EIP-712 types are fixed,
             so the values are encoded directly. Values the direct encoding does not take,
             and an ``eip712_structured_data`` overridden by a subclass or replaced on
@@ -336,9 +345,7 @@ class SafeTx:
 
     @property
     def w3_tx(self) -> ContractFunction:
-        """
-        :return: Web3 contract tx prepared for `call`, `transact` or `build_transaction`
-        """
+        """Web3 contract tx prepared for `call`, `transact` or `build_transaction`."""
         return self.contract.functions.execTransaction(
             self.to,
             self.value,
@@ -421,6 +428,8 @@ class SafeTx:
         block_identifier: BlockIdentifier | None = "latest",
     ) -> int:
         """
+        Call ``execTransaction`` to check the Safe transaction would succeed.
+
         :param tx_sender_address:
         :param tx_gas: Force a gas limit
         :param block_identifier:
@@ -450,9 +459,7 @@ class SafeTx:
             return self._raise_safe_vm_exception(str(exc))
 
     def recommended_gas(self) -> Wei:
-        """
-        :return: Recommended gas to use on the ethereum_tx
-        """
+        """Return the recommended gas to use on the ethereum_tx."""
         return Wei(self.base_gas + self.safe_tx_gas + 75000)
 
     def execute(
@@ -465,7 +472,7 @@ class SafeTx:
         eip1559_speed: TxSpeed | None = None,
     ) -> tuple[HexBytes, TxParams]:
         """
-        Send multisig tx to the Safe
+        Send multisig tx to the Safe.
 
         :param tx_sender_private_key: Sender private key
         :param tx_gas: Gas for the external tx. If not, `(safe_tx_gas + base_gas) * 2` will be used
@@ -476,7 +483,6 @@ class SafeTx:
         :return: Tuple(tx_hash, tx)
         :raises: InvalidMultisigTx: If user tx cannot go through the Safe
         """
-
         sender_account = Account.from_key(tx_sender_private_key)
         if eip1559_speed and self.ethereum_client.is_eip1559_supported():
             tx_parameters = self.ethereum_client.set_eip1559_fees(
@@ -506,7 +512,7 @@ class SafeTx:
         self.tx_hash = self.ethereum_client.send_unsigned_transaction(
             self.tx,
             private_key=sender_account.key,
-            retry=False if tx_nonce is not None else True,
+            retry=tx_nonce is None,
             block_identifier=block_identifier,
         )
 
@@ -517,7 +523,11 @@ class SafeTx:
 
     def sign(self, private_key: str) -> bytes:
         """
-        {bytes32 r}{bytes32 s}{uint8 v}
+        Sign the Safe transaction hash.
+
+        The signature is ``{bytes32 r}{bytes32 s}{uint8 v}``. It is added to
+        ``signatures``, sorted, if the account did not sign yet.
+
         :param private_key:
         :return: Signature
         """

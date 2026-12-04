@@ -58,13 +58,13 @@ class TestCowswapOracle(EthereumTestCaseMixin, TestCase):
         )
         self.assertAlmostEqual(price, 1.0, delta=0.5)
 
-        with mock.patch.object(
-            Session, "post", side_effect=OSError("Connection Error")
+        with (
+            mock.patch.object(Session, "post", side_effect=OSError("Connection Error")),
+            self.assertRaises(CannotGetPriceFromOracle),
         ):
-            with self.assertRaises(CannotGetPriceFromOracle):
-                cowswap_oracle.get_price(
-                    usdc_token_mainnet_address, dai_token_mainnet_address
-                )
+            cowswap_oracle.get_price(
+                usdc_token_mainnet_address, dai_token_mainnet_address
+            )
 
         random_token = Account.create().address
         with self.assertRaisesMessage(
@@ -73,8 +73,12 @@ class TestCowswapOracle(EthereumTestCaseMixin, TestCase):
         ):
             cowswap_oracle.get_price(random_token)
 
-        with mock.patch(
-            "safe_eth.eth.oracles.cowswap.get_decimals", autospec=True, return_value=18
+        with (
+            mock.patch(
+                "safe_eth.eth.oracles.cowswap.get_decimals",
+                autospec=True,
+                return_value=18,
+            ),
+            self.assertRaises(CannotGetPriceFromOracle),
         ):
-            with self.assertRaises(CannotGetPriceFromOracle):
-                cowswap_oracle.get_price(random_token)
+            cowswap_oracle.get_price(random_token)

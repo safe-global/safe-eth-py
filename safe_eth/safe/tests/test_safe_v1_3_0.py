@@ -6,9 +6,7 @@ from .test_safe import TestSafe as BaseTestSafe  # So it's not run twice by pyte
 class TestSafeV130(BaseTestSafe):
     @property
     def safe_contract(self):
-        """
-        :return: Last Safe Contract available
-        """
+        """Last Safe Contract available."""
         return self.safe_contract_V1_3_0
 
     def deploy_test_safe(self, *args, **kwargs):
@@ -21,10 +19,11 @@ class TestSafeV130(BaseTestSafe):
 
     def test_retrieve_modules_unitialized_safe(self):
         """
-         An unitialized V1.3.0 Safe will return `[[], '0x0000000000000000000000000000000000000000']` when calling
-        `getModulesPaginated`, as `SENTINEL_ADDRESS` is only set when initialized
-        """
+        An unitialized V1.3.0 Safe returns no modules from `getModulesPaginated`.
 
+        It returns `[[], '0x0000000000000000000000000000000000000000']`, as
+        `SENTINEL_ADDRESS` is only set when initialized.
+        """
         ethereum_tx_sent = self.proxy_factory.deploy_proxy_contract_with_nonce(
             self.ethereum_test_account,
             self.safe_contract.address,

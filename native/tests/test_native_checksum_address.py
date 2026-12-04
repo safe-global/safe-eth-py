@@ -76,7 +76,7 @@ NOT_HEX_CHARACTERS = ["g", "G", "x", " ", "\n", "é", "١", "０", "ａ", "\x00"
 
 
 def build_address_forms(address_bytes: bytes) -> list[str | bytes]:
-    """Every form of the same address `to_checksum_address` accepts"""
+    """Every form of the same address `to_checksum_address` accepts."""
     lowercase_hex = address_bytes.hex()
     checksum_address = reference_checksum_address(address_bytes)
     return [
@@ -131,7 +131,7 @@ def build_invalid_addresses(address_bytes: bytes) -> list[str | bytes]:
 
 class TestToChecksumAddress(unittest.TestCase):
     def test_eip_55_vectors(self):
-        """EIP-55 test cases, from the lowercase, uppercase and checksummed forms"""
+        """EIP-55 test cases, from the lowercase, uppercase and checksummed forms."""
         for checksum_address in EIP_55_CHECKSUM_ADDRESSES:
             for value in (
                 checksum_address,
@@ -145,7 +145,7 @@ class TestToChecksumAddress(unittest.TestCase):
                     )
 
     def test_eth_utils_vectors(self):
-        """`to_checksum_address` table of the eth-utils test suite"""
+        """`to_checksum_address` table of the eth-utils test suite."""
         for value, expected_checksum_address in ETH_UTILS_TO_CHECKSUM_ADDRESS_CASES:
             with self.subTest(value=value):
                 self.assertEqual(
@@ -154,7 +154,7 @@ class TestToChecksumAddress(unittest.TestCase):
                 )
 
     def test_every_form_matches_eth_utils(self):
-        """Random addresses in every accepted form give the same result as eth-utils"""
+        """Random addresses in every accepted form give the same result as eth-utils."""
         for address_bytes in [bytes(20), b"\xff" * 20] + [
             os.urandom(20) for _ in range(2000)
         ]:
@@ -168,7 +168,7 @@ class TestToChecksumAddress(unittest.TestCase):
                 self.assertIs(type(checksum_address), str)
 
     def test_rejects_invalid_addresses(self):
-        """Values eth-utils rejects raise `ValueError`"""
+        """Values eth-utils rejects raise `ValueError`."""
         for _ in range(50):
             for value in build_invalid_addresses(os.urandom(20)):
                 with self.subTest(value=value):
@@ -178,7 +178,7 @@ class TestToChecksumAddress(unittest.TestCase):
                         safe_eth_native.to_checksum_address(value)
 
     def test_rejects_other_types(self):
-        """Values that are not `bytes` or `str` raise `TypeError`"""
+        """Values that are not `bytes` or `str` raise `TypeError`."""
         for value in (
             None,
             1,
@@ -194,13 +194,13 @@ class TestToChecksumAddress(unittest.TestCase):
 
 class TestIsChecksumAddress(unittest.TestCase):
     def test_eth_utils_vectors(self):
-        """`is_checksum_address` table of the eth-utils test suite"""
+        """`is_checksum_address` table of the eth-utils test suite."""
         for value, expected in ETH_UTILS_IS_CHECKSUM_ADDRESS_CASES:
             with self.subTest(value=value):
                 self.assertIs(safe_eth_native.is_checksum_address(value), expected)
 
     def test_matches_eth_utils(self):
-        """Valid and invalid values give the same result as eth-utils"""
+        """Valid and invalid values give the same result as eth-utils."""
         for _ in range(2000):
             address_bytes = os.urandom(20)
             checksum_address = reference_checksum_address(address_bytes)
@@ -232,7 +232,7 @@ class TestIsChecksumAddress(unittest.TestCase):
                 )
 
     def test_other_types_are_not_checksum_addresses(self):
-        """Only `str` can be a checksum address, the encoded address included"""
+        """Only `str` can be a checksum address, the encoded address included."""
         checksum_address = reference_checksum_address(os.urandom(20))
         for value in (
             None,

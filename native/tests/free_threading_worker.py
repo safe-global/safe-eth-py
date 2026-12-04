@@ -67,7 +67,7 @@ def main() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    print(
+    print(  # noqa: T201  # the parent test reads the result from stdout
         json.dumps(
             {
                 "is_gil_enabled": is_gil_enabled(),

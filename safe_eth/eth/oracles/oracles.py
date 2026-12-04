@@ -3,6 +3,7 @@ import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import cached_property
+from typing import ClassVar
 
 import requests
 from eth_abi import decode as decode_abi
@@ -54,6 +55,8 @@ class BaseOracle(ABC):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -80,12 +83,12 @@ class ComposedPriceOracle(BaseOracle):
 
 class UniswapOracle(PriceOracle):
     """
-    Uniswap V1 Oracle
+    Uniswap V1 Oracle.
 
     https://docs.uniswap.org/protocol/V1/guides/connect-to-uniswap
     """
 
-    ADDRESSES = {
+    ADDRESSES: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.MAINNET: "0xc0a47dFe034B400B47bDaD5FecDa2621de6c4d95",
         EthereumNetwork.RINKEBY: "0xf5D915570BC477f9B8D6C0E980aA81757A3AaC36",
         EthereumNetwork.ROPSTEN: "0x9c83dCE8CA20E9aAF9D3efc003b2ea62aBC08351",
@@ -98,6 +101,8 @@ class UniswapOracle(PriceOracle):
         uniswap_factory_address: str | None = None,
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param uniswap_factory_address: https://docs.uniswap.io/frontend-integration/connect-to-uniswap#factory-contract
         """
@@ -111,6 +116,8 @@ class UniswapOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -239,7 +246,7 @@ class UniswapOracle(PriceOracle):
 
 
 class UniswapV2Oracle(PricePoolOracle, PriceOracle):
-    ROUTER_ADDRESSES = {
+    ROUTER_ADDRESSES: ClassVar[dict[EthereumNetwork, str]] = {
         EthereumNetwork.MAINNET: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
     }
 
@@ -252,6 +259,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
         self, ethereum_client: EthereumClient, router_address: str | None = None
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param router_address: https://uniswap.org/docs/v2/smart-contracts/router02/
         """
@@ -271,6 +280,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -296,6 +307,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
     @cached_property
     def factory_address(self) -> str:
         """
+        Uniswap factory checksummed address.
+
         :return: Uniswap factory checksummed address
         :raises: Web3Exception: If router contract is not deployed
         """
@@ -304,6 +317,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
     @cached_property
     def weth_address(self) -> str:
         """
+        Wrapped ether checksummed address.
+
         :return: Wrapped ether checksummed address
         :raises: Web3Exception: If router contract is not deployed
         """
@@ -312,7 +327,9 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
     @functools.lru_cache(maxsize=2048)  # noqa: B019 - long-lived oracle, bounded cache
     def get_pair_address(self, token_address: str, token_address_2: str) -> str | None:
         """
-        Get uniswap pair address. `token_address` and `token_address_2` are interchangeable.
+        Get uniswap pair address.
+
+        `token_address` and `token_address_2` are interchangeable.
         https://uniswap.org/docs/v2/smart-contracts/factory/
 
         :param token_address:
@@ -331,6 +348,7 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
     def calculate_pair_address(self, token_address: str, token_address_2: str):
         """
         Calculate pair address without querying blockchain.
+
         https://uniswap.org/docs/v2/smart-contract-integration/getting-pair-addresses/#docs-header
 
 
@@ -353,7 +371,9 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
 
     def get_reserves(self, pair_address: str) -> tuple[int, int]:
         """
-        Returns the number of tokens in the pool. `getReserves()` also returns the block.timestamp (mod 2**32) of
+        Return the number of tokens in the pool.
+
+        `getReserves()` also returns the block.timestamp (mod 2**32) of
         the last block during which an interaction occurred for the pair, but it's ignored.
         https://uniswap.org/docs/v2/smart-contracts/pair/
 
@@ -416,6 +436,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
         self, token_address: str, token_address_2: str | None = None
     ) -> float:
         """
+        Get the price, or 0. if there's any issue.
+
         :param token_address:
         :param token_address_2:
         :return: Call `get_price`, return 0. instead on an exception if there's any issue
@@ -427,7 +449,7 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
 
     def get_pool_token_price(self, pool_token_address: ChecksumAddress) -> float:
         """
-        Estimate pool token price based on its components
+        Estimate pool token price based on its components.
 
         :param pool_token_address:
         :return: Pool token eth price per unit (total pool token supply / 1e18)
@@ -488,6 +510,8 @@ class UniswapV2Oracle(PricePoolOracle, PriceOracle):
 class AaveOracle(PriceOracle):
     def __init__(self, ethereum_client: EthereumClient, price_oracle: PriceOracle):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param price_oracle: Price oracle to get the price for the components of Aave Tokens, UniswapV2 is
         recommended
@@ -502,6 +526,8 @@ class AaveOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -531,6 +557,8 @@ class AaveOracle(PriceOracle):
 class CreamOracle(PriceOracle):
     def __init__(self, ethereum_client: EthereumClient, price_oracle: PriceOracle):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param price_oracle: Price oracle to get the price for the components of Cream Tokens, UniswapV2 is
         recommended
@@ -545,6 +573,8 @@ class CreamOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -574,12 +604,13 @@ class ZerionComposedOracle(ComposedPriceOracle):
         zerion_adapter_address: str | None = None,
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param zerion_adapter_address: Can be retrieved using the Zerion registry on
             0x06FE76B2f432fdfEcAEf1a7d4f6C3d41B5861672 . https://github.com/zeriontech/defi-sdk/wiki/Addresses is
             outdated
         """
-
         self.zerion_adapter_address = (
             zerion_adapter_address or self.ZERION_ADAPTER_ADDRESS
         )
@@ -594,6 +625,8 @@ class ZerionComposedOracle(ComposedPriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -602,6 +635,8 @@ class ZerionComposedOracle(ComposedPriceOracle):
     @cached_property
     def zerion_adapter_contract(self) -> Contract | None:
         """
+        Zerion token adapter contract, or ``None`` if it is not deployed.
+
         :return: https://curve.readthedocs.io/registry-registry.html
         """
         address = (
@@ -617,7 +652,7 @@ class ZerionComposedOracle(ComposedPriceOracle):
         self, token_address: ChecksumAddress
     ) -> list[UnderlyingToken]:
         """
-        Use Zerion Token adapter to return underlying components for pool
+        Use Zerion Token adapter to return underlying components for pool.
 
         :param token_address: Pool token address
         :return: Price per share and underlying token
@@ -634,7 +669,7 @@ class ZerionComposedOracle(ComposedPriceOracle):
             ).call()
             if results:
                 underlying_tokens = []
-                for token_address, _, quantity in results:
+                for component_address, _, quantity in results:
                     # If there's just one component, quantity must be 100%
                     normalized_quantity = (
                         1.0
@@ -642,7 +677,7 @@ class ZerionComposedOracle(ComposedPriceOracle):
                         else quantity / 10 ** len(str(quantity))
                     )
                     underlying_tokens.append(
-                        UnderlyingToken(token_address, normalized_quantity)
+                        UnderlyingToken(component_address, normalized_quantity)
                     )
                 return underlying_tokens
         except (ValueError, Web3Exception, DecodingError):
@@ -654,9 +689,7 @@ class ZerionComposedOracle(ComposedPriceOracle):
 
 
 class CurveOracle(ZerionComposedOracle):
-    """
-    Curve pool Oracle. More info on https://curve.fi/
-    """
+    """Curve pool Oracle. More info on https://curve.fi/."""
 
     ZERION_ADAPTER_ADDRESS = (
         "0x99b0bEadc3984eab9842AF81f9fad0C2219108cc"  # Mainnet address
@@ -666,6 +699,8 @@ class CurveOracle(ZerionComposedOracle):
         self, token_address: ChecksumAddress
     ) -> list[UnderlyingToken]:
         """
+        Get the underlying tokens of a Curve token.
+
         Check if passed token address is a Curve gauge deposit token, if it's a gauge we replace the address with
         the corresponding LP token address
         More info on https://resources.curve.fi/base-features/understanding-gauges
@@ -680,9 +715,7 @@ class CurveOracle(ZerionComposedOracle):
 
 
 class PoolTogetherOracle(ZerionComposedOracle):
-    """
-    PoolTogether pool Oracle. More info on https://pooltogether.com/
-    """
+    """PoolTogether pool Oracle. More info on https://pooltogether.com/."""
 
     ZERION_ADAPTER_ADDRESS = (
         "0xb4E0E1672fFd9b128784dB9f3BE9158fac3f1DFc"  # Mainnet address
@@ -690,9 +723,7 @@ class PoolTogetherOracle(ZerionComposedOracle):
 
 
 class EnzymeOracle(ZerionComposedOracle):
-    """
-    Enzyme pool Oracle. More info on https://enzyme.finance/
-    """
+    """Enzyme pool Oracle. More info on https://enzyme.finance/."""
 
     ZERION_ADAPTER_ADDRESS = (
         "0x9e71455D748C23566b19493D09435574097C7D67"  # Mainnet address
@@ -700,9 +731,7 @@ class EnzymeOracle(ZerionComposedOracle):
 
 
 class YearnOracle(ComposedPriceOracle):
-    """
-    Yearn oracle. More info on https://docs.yearn.finance
-    """
+    """Yearn oracle. More info on https://docs.yearn.finance."""
 
     def __init__(
         self,
@@ -712,6 +741,8 @@ class YearnOracle(ComposedPriceOracle):
         iearn_token_adapter: str | None = "0x65B23774daE2a5be02dD275918DDF048d177a5B4",
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param yearn_vault_token_adapter:
         :param iearn_token_adapter:
@@ -731,6 +762,8 @@ class YearnOracle(ComposedPriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -740,6 +773,8 @@ class YearnOracle(ComposedPriceOracle):
         self, token_address: ChecksumAddress
     ) -> list[UnderlyingToken]:
         """
+        Get the underlying token of a Yearn token.
+
         :param token_address:
         :return: Price per share and underlying token
         :raises: CannotGetPriceFromOracle
@@ -757,12 +792,12 @@ class YearnOracle(ComposedPriceOracle):
 
 
 class BalancerOracle(PricePoolOracle):
-    """
-    Oracle for Balancer. More info on https://balancer.exchange
-    """
+    """Oracle for Balancer. More info on https://balancer.exchange."""
 
     def __init__(self, ethereum_client: EthereumClient, price_oracle: PriceOracle):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param price_oracle: Price oracle to get the price for the components of the Balancer Pool, UniswapV2 is
         recommended
@@ -777,6 +812,8 @@ class BalancerOracle(PricePoolOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """
@@ -784,7 +821,7 @@ class BalancerOracle(PricePoolOracle):
 
     def get_pool_token_price(self, pool_token_address: ChecksumAddress) -> float:
         """
-        Estimate balancer pool token price based on its components
+        Estimate balancer pool token price based on its components.
 
         :param pool_token_address: Balancer pool token address
         :return: Eth price for pool token
@@ -844,7 +881,7 @@ class BalancerOracle(PricePoolOracle):
 class MooniswapOracle(BalancerOracle):
     def get_pool_token_price(self, pool_token_address: ChecksumAddress) -> float:
         """
-        Estimate balancer pool token price based on its components
+        Estimate balancer pool token price based on its components.
 
         :param pool_token_address: Moniswap pool token address
         :return: Eth price for pool token

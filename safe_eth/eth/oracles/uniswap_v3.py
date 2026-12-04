@@ -1,6 +1,7 @@
 import functools
 import logging
 from functools import cached_property
+from typing import ClassVar
 
 from eth_abi.exceptions import DecodingError
 from eth_typing import ChecksumAddress, HexAddress, HexStr
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 class UniswapV3Oracle(PriceOracle):
     # https://docs.uniswap.org/protocol/reference/deployments
     DEFAULT_ROUTER_ADDRESS = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
-    ROUTER_ADDRESSES = {
+    ROUTER_ADDRESSES: ClassVar[dict[EthereumNetwork, str]] = {
         # SwapRouter02
         EthereumNetwork.MAINNET: DEFAULT_ROUTER_ADDRESS,
         EthereumNetwork.CELO_MAINNET: "0x5615CDAb10dc425a742d643d949a7F474C01abc4",
@@ -40,6 +41,8 @@ class UniswapV3Oracle(PriceOracle):
         uniswap_v3_router_address: ChecksumAddress | None = None,
     ):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param uniswap_v3_router_address: Provide a custom `SwapRouter02` address
         """
@@ -58,6 +61,8 @@ class UniswapV3Oracle(PriceOracle):
         uniswap_v3_router_address: ChecksumAddress | None = None,
     ) -> bool:
         """
+        Check if Uniswap V3 is available.
+
         :param ethereum_client:
         :param uniswap_v3_router_address: Provide a custom `SwapRouter02` address
         :return: `True` if Uniswap V3 is available for the EthereumClient provided, `False` otherwise
@@ -76,7 +81,7 @@ class UniswapV3Oracle(PriceOracle):
 
     def get_factory(self) -> Contract:
         """
-        Factory contract creates the pools for token pairs
+        Return the factory contract, which creates the pools for token pairs.
 
         :return: Uniswap V3 Factory Contract
         """
@@ -91,7 +96,7 @@ class UniswapV3Oracle(PriceOracle):
     @cached_property
     def router(self) -> Contract:
         """
-        Router knows about the `Uniswap Factory` and `Wrapped Eth` addresses for the network
+        Router knows the `Uniswap Factory` and `Wrapped Eth` addresses for the network.
 
         :return: Uniswap V3 Router Contract
         """
@@ -100,9 +105,7 @@ class UniswapV3Oracle(PriceOracle):
 
     @cached_property
     def weth_address(self) -> ChecksumAddress:
-        """
-        :return: Wrapped ether checksummed address
-        """
+        """Wrapped ether checksummed address."""
         return self.router.functions.WETH9().call()
 
     @functools.lru_cache(maxsize=512)  # noqa: B019 - long-lived oracle, bounded cache
@@ -110,14 +113,13 @@ class UniswapV3Oracle(PriceOracle):
         self, token_address: str, token_address_2: str, fee: int | None = 3000
     ) -> ChecksumAddress | None:
         """
-        Get pool address for tokens with a given fee (by default, 0.3)
+        Get pool address for tokens with a given fee (by default, 0.3).
 
         :param token_address:
         :param token_address_2:
         :param fee: Uniswap V3 uses 0.3 as the default fee
         :return: Pool address
         """
-
         pool_address = self.factory.functions.getPool(
             token_address, token_address_2, fee
         ).call()
@@ -130,6 +132,8 @@ class UniswapV3Oracle(PriceOracle):
         self, token_address: str, token_address_2: str | None = None
     ) -> float:
         """
+        Get the price of a token.
+
         :param token_address:
         :param token_address_2:
         :return: price for `token_address` related to `token_address_2`. If `token_address_2` is not

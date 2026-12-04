@@ -46,12 +46,14 @@ class TestModels(TestCase):
                     addresss,
                 )
 
-        with self.assertRaisesMessage(
-            ValidationError,
-            '"0x23" value must be an EIP55 checksummed address.',
+        with (
+            self.assertRaisesMessage(
+                ValidationError,
+                '"0x23" value must be an EIP55 checksummed address.',
+            ),
+            transaction.atomic(),
         ):
-            with transaction.atomic():
-                EthereumAddressBinary.objects.create(value="0x23")
+            EthereumAddressBinary.objects.create(value="0x23")
 
         ethereum_address = EthereumAddressBinary(value=Account.create().address)
         self.assertIsNone(ethereum_address.full_clean())
@@ -78,12 +80,14 @@ class TestModels(TestCase):
                     addresss,
                 )
 
-        with self.assertRaisesMessage(
-            ValidationError,
-            '"0x23" value must be a valid address.',
+        with (
+            self.assertRaisesMessage(
+                ValidationError,
+                '"0x23" value must be a valid address.',
+            ),
+            transaction.atomic(),
         ):
-            with transaction.atomic():
-                EthereumAddressFastBinary.objects.create(value="0x23")
+            EthereumAddressFastBinary.objects.create(value="0x23")
 
         ethereum_address = EthereumAddressFastBinary(value=Account.create().address)
         self.assertIsNone(ethereum_address.full_clean())
@@ -176,28 +180,36 @@ class TestModels(TestCase):
 
         # Hash too big
         value_hex_invalid: str = "0x" + value_hex_without_0x + "a"
-        with self.assertRaisesMessage(
-            ValidationError, f'"{value_hex_invalid}" hash must have exactly 32 bytes.'
+        with (
+            self.assertRaisesMessage(
+                ValidationError,
+                f'"{value_hex_invalid}" hash must have exactly 32 bytes.',
+            ),
+            transaction.atomic(),
         ):
-            with transaction.atomic():
-                Keccak256Hash.objects.create(value=value_hex_invalid)
+            Keccak256Hash.objects.create(value=value_hex_invalid)
 
         # Hash too small
         value_hex_invalid: str = "0x" + "a1"
-        with self.assertRaisesMessage(
-            ValidationError, f'"{value_hex_invalid}" hash must have exactly 32 bytes.'
+        with (
+            self.assertRaisesMessage(
+                ValidationError,
+                f'"{value_hex_invalid}" hash must have exactly 32 bytes.',
+            ),
+            transaction.atomic(),
         ):
-            with transaction.atomic():
-                Keccak256Hash.objects.create(value=value_hex_invalid)
+            Keccak256Hash.objects.create(value=value_hex_invalid)
 
         # Invalid hash
         value_hex_invalid: str = "UX/IO"
-        with self.assertRaisesMessage(
-            ValidationError,
-            f'"{value_hex_invalid}" hash must be a 32 bytes hexadecimal.',
+        with (
+            self.assertRaisesMessage(
+                ValidationError,
+                f'"{value_hex_invalid}" hash must be a 32 bytes hexadecimal.',
+            ),
+            transaction.atomic(),
         ):
-            with transaction.atomic():
-                Keccak256Hash.objects.create(value=value_hex_invalid)
+            Keccak256Hash.objects.create(value=value_hex_invalid)
 
     def test_serialize_keccak256_field_to_json(self):
         hexvalue: str = (

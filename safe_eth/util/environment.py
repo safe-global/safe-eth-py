@@ -9,7 +9,7 @@ _FALSY_ENV_VALUES = ("0", "false", "no", "off")
 
 def get_bool_env(name: str, default: bool = False) -> bool:
     """
-    Read a boolean environment variable
+    Read a boolean environment variable.
 
     :param name: Environment variable name
     :param default: Value returned when the variable is unset, empty, or set to a value

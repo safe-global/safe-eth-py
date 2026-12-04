@@ -9,9 +9,7 @@ from .test_safe import TestSafe as BaseTestSafe
 class TestSafeV100(BaseTestSafe):
     @property
     def safe_contract(self):
-        """
-        :return: Last Safe Contract available
-        """
+        """Last Safe Contract available."""
         return self.safe_contract_V1_0_0
 
     def deploy_test_safe(self, *args, **kwargs):
@@ -63,10 +61,7 @@ class TestSafeV100(BaseTestSafe):
         self.assertEqual(safe.retrieve_all_info().modules, [module_address])
 
     def test_retrieve_modules_unitialized_safe(self):
-        """
-        Unitialized Safes from V1.4.1 will revert
-        """
-
+        """Unitialized Safes from V1.4.1 will revert."""
         ethereum_tx_sent = self.proxy_factory.deploy_proxy_contract_with_nonce(
             self.ethereum_test_account,
             self.safe_contract.address,

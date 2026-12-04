@@ -27,6 +27,7 @@ from logging import getLogger
 from typing import (
     Any,
     Optional,
+    Self,
     cast,
 )
 
@@ -462,8 +463,9 @@ class AsyncTracingManager(TracingManager, AsyncEthereumClientManager):
         count: int | None = None,
     ) -> list[FilterTrace]:
         """
-        Async counterpart of :meth:`TracingManager.trace_filter`. See the
-        :class:`AsyncTracingManager` docstring for the raw-JSON-RPC caveats
+        Async counterpart of :meth:`TracingManager.trace_filter`.
+
+        See the :class:`AsyncTracingManager` docstring for the raw-JSON-RPC caveats
         (``ValueError`` instead of ``Web3RPCError`` when the node rejects the call).
         """
         parameters = self._build_trace_filter_params(
@@ -577,7 +579,7 @@ class AsyncEthereumClient(EthereumClient):
         return f"AsyncEthereumClient for url={self.ethereum_node_url}"
 
     @cached_property
-    def multicall(self) -> Optional["AsyncMulticall"]:  # type: ignore # noqa F821
+    def multicall(self) -> Optional["AsyncMulticall"]:  # type: ignore # noqa: F821
         """
         Async ``Multicall`` for this network, or ``None`` if unsupported.
 
@@ -586,7 +588,7 @@ class AsyncEthereumClient(EthereumClient):
         """
         # Imported lazily to avoid a circular import (multicall imports the package),
         # mirroring EthereumClient.multicall.
-        from .multicall import AsyncMulticall
+        from .multicall import AsyncMulticall  # noqa: PLC0415
 
         try:
             return AsyncMulticall(self)
@@ -594,14 +596,16 @@ class AsyncEthereumClient(EthereumClient):
             logger.warning("Multicall not supported for this network")
             return None
 
-    async def async_get_multicall(self) -> Optional["AsyncMulticall"]:  # type: ignore # noqa F821
+    async def async_get_multicall(self) -> Optional["AsyncMulticall"]:  # type: ignore # noqa: F821
         """
-        Async counterpart of :attr:`multicall`: detect the Multicall address with
-        the async RPC methods, so a running event loop is never blocked. Memoized
-        in the same slot used by the cached property, so both share one instance.
+        Async counterpart of :attr:`multicall`.
+
+        Detect the Multicall address with the async RPC methods, so a running event
+        loop is never blocked. Memoized in the same slot used by the cached property,
+        so both share one instance.
         """
         if "multicall" not in self.__dict__:
-            from .multicall import AsyncMulticall
+            from .multicall import AsyncMulticall  # noqa: PLC0415
 
             try:
                 multicall: AsyncMulticall | None = await AsyncMulticall.async_create(
@@ -647,9 +651,11 @@ class AsyncEthereumClient(EthereumClient):
 
     async def aclose(self) -> None:
         """
-        Close all ``aiohttp`` resources: the per-loop sessions used for raw batch
-        requests and the sessions owned by the ``AsyncHTTPProvider``s behind
-        ``async_w3``/``async_slow_w3`` (which any normal async web3 call opens).
+        Close all ``aiohttp`` resources.
+
+        These are the per-loop sessions used for raw batch requests and the sessions
+        owned by the ``AsyncHTTPProvider``s behind ``async_w3``/``async_slow_w3``
+        (which any normal async web3 call opens).
         """
         for session in list(self._async_http_sessions.values()):
             if not session.closed:
@@ -660,7 +666,7 @@ class AsyncEthereumClient(EthereumClient):
         for provider in (self.async_w3_provider, self.async_w3_slow_provider):
             await provider.disconnect()
 
-    async def __aenter__(self) -> "AsyncEthereumClient":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
@@ -918,9 +924,11 @@ class AsyncEthereumClient(EthereumClient):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[bytes | Any | None]:
         """
-        Async counterpart of :meth:`EthereumClient.batch_call`. Uses ``Multicall``
-        when available (unless ``force_batch_call=True``), matching the sync client,
-        including raw revert bytes for failed calls on the Multicall path.
+        Async counterpart of :meth:`EthereumClient.batch_call`.
+
+        Uses ``Multicall`` when available (unless ``force_batch_call=True``), matching
+        the sync client, including raw revert bytes for failed calls on the Multicall
+        path.
         """
         multicall = None if force_batch_call else await self.async_get_multicall()
         if multicall:  # Multicall is more optimal
@@ -949,9 +957,10 @@ class AsyncEthereumClient(EthereumClient):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[bytes | Any | None]:
         """
-        Async counterpart of :meth:`EthereumClient.batch_call_same_function`. Uses
-        ``Multicall`` when available (unless ``force_batch_call=True``), matching the
-        sync client.
+        Async counterpart of :meth:`EthereumClient.batch_call_same_function`.
+
+        Uses ``Multicall`` when available (unless ``force_batch_call=True``), matching
+        the sync client.
         """
         multicall = None if force_batch_call else await self.async_get_multicall()
         if multicall:  # Multicall is more optimal
@@ -1027,15 +1036,17 @@ class AsyncEthereumClient(EthereumClient):
                         # Parity 2.2.11 sometimes fails with "already imported" even if processed
                         tx_hash = signed_tx.hash
                         logger.error(
-                            f"Transaction with tx-hash={tx_hash.hex()} already imported: {str(e)}"
+                            "Transaction with tx-hash=%s already imported: %s",
+                            tx_hash.hex(),
+                            e,
                         )
                         return tx_hash
                 elif public_key:
                     tx["from"] = address
                     return await self.async_send_transaction(tx)
-            except ReplacementTransactionUnderpriced as e:
+            except ReplacementTransactionUnderpriced:
                 if not retry or not number_errors:
-                    raise e
+                    raise
                 current_nonce = tx["nonce"]
                 tx["nonce"] = Nonce(
                     max(
@@ -1052,9 +1063,9 @@ class AsyncEthereumClient(EthereumClient):
                     tx["nonce"],
                 )
                 number_errors -= 1
-            except InvalidNonce as e:
+            except InvalidNonce:
                 if not retry or not number_errors:
-                    raise e
+                    raise
                 logger.error(
                     "address=%s Tx with invalid nonce=%d, retrying recovering nonce again",
                     address,
@@ -1122,9 +1133,9 @@ class AsyncEthereumClient(EthereumClient):
         tx: TxParams | None = None
         gas_price = await self.async_w3.eth.gas_price
         chain_id = await self.async_get_chain_id()
-        for data in (constructor_data, initializer_data):
-            if data:  # initializer_data is not mandatory
-                data = HexBytes(data)
+        for data_to_send in (constructor_data, initializer_data):
+            if data_to_send:  # initializer_data is not mandatory
+                data = HexBytes(data_to_send)
                 tx = {
                     "from": deployer_account.address,
                     "data": data,
@@ -1174,11 +1185,12 @@ class AsyncEthereumClient(EthereumClient):
 @cache
 def get_auto_async_ethereum_client() -> "AsyncEthereumClient":
     """
-    Build an ``AsyncEthereumClient`` from environment variables and cache it as a
-    singleton (mirrors ``get_auto_ethereum_client``).
+    Build an ``AsyncEthereumClient`` from environment variables.
+
+    It is cached as a singleton (mirrors ``get_auto_ethereum_client``).
     """
     try:
-        from django.conf import settings
+        from django.conf import settings  # noqa: PLC0415
 
         ethereum_node_url = settings.ETHEREUM_NODE_URL
     except ModuleNotFoundError:
@@ -1187,11 +1199,11 @@ def get_auto_async_ethereum_client() -> "AsyncEthereumClient":
         )
     return AsyncEthereumClient(
         ethereum_node_url,
-        provider_timeout=int(os.environ.get("ETHEREUM_RPC_TIMEOUT", 10)),
-        slow_provider_timeout=int(os.environ.get("ETHEREUM_RPC_SLOW_TIMEOUT", 60)),
-        retry_count=int(os.environ.get("ETHEREUM_RPC_RETRY_COUNT", 1)),
+        provider_timeout=int(os.environ.get("ETHEREUM_RPC_TIMEOUT", "10")),
+        slow_provider_timeout=int(os.environ.get("ETHEREUM_RPC_SLOW_TIMEOUT", "60")),
+        retry_count=int(os.environ.get("ETHEREUM_RPC_RETRY_COUNT", "1")),
         batch_request_max_size=int(
-            os.environ.get("ETHEREUM_RPC_BATCH_REQUEST_MAX_SIZE", 500)
+            os.environ.get("ETHEREUM_RPC_BATCH_REQUEST_MAX_SIZE", "500")
         ),
         ccip_read_enabled=get_bool_env("ETHEREUM_RPC_CCIP_READ_ENABLED"),
     )

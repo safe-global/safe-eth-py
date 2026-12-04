@@ -523,8 +523,10 @@ def build_safe_tx(
 
 def build_reference_eip712_structured_data(safe_tx: SafeTx) -> dict[str, Any]:
     """
-    EIP-712 typed data of the Safe transaction, written out on its own so the tests do
-    not share the type definitions of `SafeTx`
+    Build the EIP-712 typed data of the Safe transaction.
+
+    It is written out on its own so the tests do not share the type definitions of
+    `SafeTx`.
     """
     safe_version = Version(safe_tx.safe_version)
     base_gas_key = "baseGas" if safe_version >= Version("1.0.0") else "dataGas"
@@ -571,6 +573,8 @@ def build_node_lookup(
     node_lookups: list[str], name: str, value: Any
 ) -> Callable[[], Any]:
     """
+    Build a node lookup that records its call.
+
     :return: function that adds ``name`` to ``node_lookups`` and returns ``value``
     """
 
@@ -592,7 +596,7 @@ def get_safe_tx_hash_preimage_with_eip712_encoder(safe_tx: SafeTx) -> HexBytes:
 
 
 class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
-    """The fast `safe_tx_hash_preimage` gives the result or error of the EIP-712 encoder"""
+    """The fast `safe_tx_hash_preimage` gives the result or error of the EIP-712 encoder."""
 
     def setUp(self) -> None:
         # The seed is in the subtest of each failure, to run the same values again
@@ -608,7 +612,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
         )
 
     def test_eip712_structured_data(self) -> None:
-        """`eip712_structured_data` gives the same typed data as the reference"""
+        """`eip712_structured_data` gives the same typed data as the reference."""
         for safe_version in SAFE_VERSIONS:
             safe_tx = build_safe_tx(self.random_generator, safe_version)
             expected_structured_data = build_reference_eip712_structured_data(safe_tx)
@@ -619,7 +623,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
                 )
 
     def test_random_safe_txs(self) -> None:
-        """Random transactions of every Safe version, also with checksummed, lowercase and uppercase addresses"""
+        """Random transactions of every Safe version, also with checksummed, lowercase and uppercase addresses."""
         for safe_version in SAFE_VERSIONS:
             for _ in range(10):
                 safe_tx = build_safe_tx(self.random_generator, safe_version)
@@ -630,7 +634,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
                     self.assert_same_preimage_as_eip712_encoder(safe_tx)
 
     def test_edge_values(self) -> None:
-        """Values at the edge of their type, and values the fast path leaves to the EIP-712 encoder"""
+        """Values at the edge of their type, and values the fast path leaves to the EIP-712 encoder."""
         address_values = build_address_values(
             self.random_generator.randbytes(20), self.random_generator
         ) + [
@@ -691,7 +695,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
                         self.assert_same_preimage_as_eip712_encoder(safe_tx)
 
     def test_safe_versions(self) -> None:
-        """Short, pre-release, invalid and not `str` versions give the same result or error"""
+        """Short, pre-release, invalid and not `str` versions give the same result or error."""
         for safe_version in ("1.3", "1.3.0-rc", "latest", "", None, ["1.3.0"]):
             with self.subTest(safe_version=safe_version, seed=self.seed):
                 self.assert_same_preimage_as_eip712_encoder(
@@ -700,8 +704,10 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
 
     def test_node_lookup_order(self) -> None:
         """
-        Without them, the version, the nonce and the chain id are read from the node in
-        that order, with the direct encoding and with the EIP-712 encoder
+        Without them, the version, the nonce and the chain id are read from the node.
+
+        They are read in that order, with the direct encoding and with the EIP-712
+        encoder.
         """
         for data in (b"1234", "0x1234"):
             node_lookups: list[str] = []
@@ -733,7 +739,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
                 )
 
     def test_subclass_eip712_structured_data(self) -> None:
-        """A subclass that overrides `eip712_structured_data` gets the hash of its typed data"""
+        """A subclass that overrides `eip712_structured_data` gets the hash of its typed data."""
 
         class SafeTxWithOtherDomain(SafeTx):
             @property
@@ -775,8 +781,9 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
 
     def test_subclass_eip712_structured_data_without_safe_lookups(self) -> None:
         """
-        A subclass whose typed data does not use the Safe version or nonce gets its
-        hash with no version, nonce or Ethereum client
+        Hash a subclass whose typed data does not use the Safe version or nonce.
+
+        It gets its hash with no version, nonce or Ethereum client.
         """
         typed_data = build_reference_eip712_structured_data(
             build_safe_tx(self.random_generator)
@@ -807,7 +814,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
         )
 
     def test_replaced_eip712_structured_data(self) -> None:
-        """An `eip712_structured_data` replaced on `SafeTx` is used for the hash"""
+        """An `eip712_structured_data` replaced on `SafeTx` is used for the hash."""
         typed_data = build_reference_eip712_structured_data(
             build_safe_tx(self.random_generator)
         )
@@ -820,7 +827,7 @@ class TestSafeTxHashSameAsEip712Encoder(SimpleTestCase):
             )
 
     def test_eip712_encoder_is_only_used_for_other_values(self) -> None:
-        """Common values do not use the EIP-712 encoder, other values do"""
+        """Common values do not use the EIP-712 encoder, other values do."""
         safe_tx = build_safe_tx(self.random_generator)
         with mock.patch.object(
             safe_tx_module, "eip712_encode", wraps=eip712.eip712_encode

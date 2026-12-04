@@ -11,6 +11,8 @@ from .oracles import PriceOracle
 class SuperfluidOracle(PriceOracle):
     def __init__(self, ethereum_client: EthereumClient, price_oracle: PriceOracle):
         """
+        Build the oracle.
+
         :param ethereum_client:
         :param price_oracle: Price oracle to get the price for the components of Superfluid Tokens
         """
@@ -24,6 +26,8 @@ class SuperfluidOracle(PriceOracle):
         ethereum_client: EthereumClient,
     ) -> bool:
         """
+        Check if the oracle is available.
+
         :param ethereum_client:
         :return: `True` if Oracle is available for the EthereumClient provided, `False` otherwise
         """

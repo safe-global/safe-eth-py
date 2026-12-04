@@ -19,14 +19,12 @@ from .utils import just_test_if_mainnet_node
 class TestMulticallAddresses(TestCase):
     def test_addresses_are_checksum_address(self):
         addresses = Multicall.ADDRESSES
-        for _, address in addresses.items():
+        for address in addresses.values():
             self.assertTrue(fast_is_checksum_address(address))
 
 
 class TestMulticallLocalNode(EthereumTestCaseMixin, TestCase):
-    """
-    Test Multicall using the local test node
-    """
+    """Test Multicall using the local test node."""
 
     @mock.patch.object(
         EthereumClient, "get_network", return_value=EthereumNetwork.UNKNOWN
@@ -83,9 +81,7 @@ class TestMulticallLocalNode(EthereumTestCaseMixin, TestCase):
 
 @pytest.mark.network
 class TestMulticallNode(EthereumTestCaseMixin, TestCase):
-    """
-    Test Multicall using a production node
-    """
+    """Test Multicall using a production node."""
 
     @classmethod
     def setUpClass(cls) -> None:

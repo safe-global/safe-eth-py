@@ -21,8 +21,9 @@ def run_python(
     arguments: list[str], stdin_text: str = ""
 ) -> subprocess.CompletedProcess:
     """
-    Run the Python of the tests without `PYTHON_GIL`, so it starts with the GIL
-    disabled, and fail on the warning printed when a module enables the GIL again
+    Run the Python of the tests without `PYTHON_GIL`, so the GIL starts disabled.
+
+    Fail on the warning printed when a module enables the GIL again.
     """
     environment = {
         name: value for name, value in os.environ.items() if name != "PYTHON_GIL"
@@ -34,11 +35,12 @@ def run_python(
         text=True,
         env=environment,
         timeout=300,
+        check=False,
     )
 
 
 def build_cases() -> dict:
-    """Inputs for every function, with the results of the reference implementations"""
+    """Build inputs for every function, with the reference implementation results."""
     keccak256_cases = [
         (message.hex(), reference_keccak256(message).hex())
         for message in (
@@ -70,7 +72,7 @@ def build_cases() -> dict:
 @unittest.skipUnless(IS_FREE_THREADED_BUILD, "Python is not a free-threaded build")
 class TestFreeThreading(unittest.TestCase):
     def test_import_keeps_the_gil_disabled(self):
-        """The module declares it can run without the GIL, so importing it does not enable the GIL"""
+        """The module declares it can run without the GIL, so importing it does not enable the GIL."""
         completed_process = run_python(
             [
                 "-c",
@@ -80,7 +82,7 @@ class TestFreeThreading(unittest.TestCase):
         self.assertEqual(completed_process.returncode, 0, completed_process.stderr)
 
     def test_parallel_calls_without_gil(self):
-        """Every function called from 16 threads at the same time, without the GIL, gives the right result"""
+        """Every function called from 16 threads at the same time, without the GIL, gives the right result."""
         completed_process = run_python(
             [str(WORKER_PATH)], stdin_text=json.dumps(build_cases())
         )

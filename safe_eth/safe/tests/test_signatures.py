@@ -109,12 +109,13 @@ class IntSubclass(int):
 
 class TestGetSigningAddressSameAsEthKeys(unittest.TestCase):
     """
-    `get_signing_address` and eth-keys recover the same address, or return
-    `NULL_ADDRESS`, or raise the same error
+    `get_signing_address` and eth-keys give the same outcome.
+
+    They recover the same address, or return `NULL_ADDRESS`, or raise the same error.
     """
 
     def test_valid_signatures(self):
-        """Low `s` and high `s` signatures, over raw and EIP-191 hashes"""
+        """Low `s` and high `s` signatures, over raw and EIP-191 hashes."""
         for _ in range(10):
             account = Account.create()
             for signed_hash in (
@@ -150,7 +151,7 @@ class TestGetSigningAddressSameAsEthKeys(unittest.TestCase):
                     )
 
     def test_random_values(self):
-        """Random `r` and `s`, about half of them without a point on the curve"""
+        """Random `r` and `s`, about half of them without a point on the curve."""
         for _ in range(100):
             assert_same_outcome_as_reference(
                 self,
@@ -163,7 +164,7 @@ class TestGetSigningAddressSameAsEthKeys(unittest.TestCase):
             )
 
     def test_invalid_values(self):
-        """Values the precompile rejects give `NULL_ADDRESS`"""
+        """Values the precompile rejects give `NULL_ADDRESS`."""
         account = Account.create()
         signed_hash = os.urandom(32)
         signature = account.unsafe_sign_hash(signed_hash)
@@ -206,7 +207,7 @@ class TestGetSigningAddressSameAsEthKeys(unittest.TestCase):
                 )
 
     def test_values_that_are_not_int(self):
-        """`v`, `r` and `s` that are not exactly `int` go to eth-keys"""
+        """`v`, `r` and `s` that are not exactly `int` go to eth-keys."""
         account = Account.create()
         signed_hash = os.urandom(32)
         signature = account.unsafe_sign_hash(signed_hash)
@@ -248,7 +249,7 @@ class TestGetSigningAddressSameAsEthKeys(unittest.TestCase):
         native_ecrecover.assert_called_once_with(signed_hash, v, r, s)
 
     def test_invalid_hashes(self):
-        """Hashes the native extension does not take go to eth-keys"""
+        """Hashes the native extension does not take go to eth-keys."""
         account = Account.create()
         signed_hash = os.urandom(32)
         signature = account.unsafe_sign_hash(signed_hash)

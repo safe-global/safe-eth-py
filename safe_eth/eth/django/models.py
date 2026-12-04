@@ -26,9 +26,10 @@ except ImportError:
 
 class EthereumAddressBinaryField(models.Field):
     """
-    Stores Ethereum Addresses in binary. Requires keccak256 hashing to
-    calculate the EIP55 checksummed address, and it can take a high impact
-    on the CPU for a lot of addresses.
+    Stores Ethereum Addresses in binary.
+
+    Requires keccak256 hashing to calculate the EIP55 checksummed address, and it
+    can take a high impact on the CPU for a lot of addresses.
     """
 
     default_validators = [validate_checksumed_address]
@@ -82,8 +83,10 @@ class EthereumAddressBinaryField(models.Field):
 
 class EthereumAddressFastBinaryField(EthereumAddressBinaryField):
     """
-    Stores Ethereum Addresses in binary. It returns not EIP55 regular addresses,
-    which is faster as not EIP55 checksum is involved.
+    Stores Ethereum Addresses in binary.
+
+    It returns not EIP55 regular addresses, which is faster as not EIP55 checksum
+    is involved.
     """
 
     default_validators = [validate_address]
@@ -103,11 +106,10 @@ class EthereumAddressFastBinaryField(EthereumAddressBinaryField):
     def to_python(self, value) -> ChecksumAddress | None:
         if value is not None:
             try:
-                if isinstance(value, bytes):
-                    if len(value) != 20:
-                        raise ValueError(
-                            f"Cannot convert {value.hex()} to a checksum address, 20 bytes were expected"
-                        )
+                if isinstance(value, bytes) and len(value) != 20:
+                    raise ValueError(
+                        f"Cannot convert {value.hex()} to a checksum address, 20 bytes were expected"
+                    )
                 return ChecksumAddress(
                     HexAddress(HexStr(to_normalized_address(value)[2:]))
                 )
@@ -134,7 +136,8 @@ class UnsignedDecimal(models.DecimalField):
 
     def pre_save(self, model_instance, add):
         """
-        Override pre_save to ensure that field is unsigned before save it
+        Override pre_save to ensure that field is unsigned before save it.
+
         :param model_instance:
         :param add:
         :return:
@@ -147,8 +150,10 @@ class UnsignedDecimal(models.DecimalField):
 
 class Uint256Field(UnsignedDecimal):
     """
-    Field to store ethereum uint256 values. Uses Decimal db type without decimals to store
-    in the database, but retrieve as `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html)
+    Field to store ethereum uint256 values.
+
+    Uses Decimal db type without decimals to store in the database, but retrieve as
+    `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html).
     """
 
     description = _("Ethereum uint256 number")
@@ -161,8 +166,10 @@ class Uint256Field(UnsignedDecimal):
 
 class Uint96Field(UnsignedDecimal):
     """
-    Field to store ethereum uint96 values. Uses Decimal db type without decimals to store
-    in the database, but retrieve as `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html)
+    Field to store ethereum uint96 values.
+
+    Uses Decimal db type without decimals to store in the database, but retrieve as
+    `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html).
     """
 
     description = _("Ethereum uint96 number")
@@ -175,8 +182,10 @@ class Uint96Field(UnsignedDecimal):
 
 class Uint32Field(UnsignedDecimal):
     """
-    Field to store ethereum uint32 values. Uses Decimal db type without decimals to store
-    in the database, but retrieve as `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html)
+    Field to store ethereum uint32 values.
+
+    Uses Decimal db type without decimals to store in the database, but retrieve as
+    `int` instead of `Decimal` (https://docs.python.org/3/library/decimal.html).
     """
 
     description = _("Ethereum uint32 number")

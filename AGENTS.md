@@ -267,12 +267,21 @@ APIs newer than 3.11.
   and mypy runs over the whole project in pre-commit (`[tool.mypy]` in `pyproject.toml`) with
   `warn_unused_ignores` and `warn_redundant_casts`. `check_untyped_defs` is off: the bodies of
   functions without annotations are not checked
-- **reST style docstrings**: `:param x:` / `:return:`, matching the surrounding code and Sphinx
+- **reST style docstrings**: Docstrings are optional. Add one when the name and the type hints don't
+  say enough: side effects, raised errors, or a non-obvious return value. Docstrings use reST
+  fields (`:param x:` / `:return:` / `:raises X:`), matching the surrounding code and Sphinx.
+  Ruff checks the format with the `D` rules and the `numpy` convention: a one-line summary that
+  ends with a period, then a blank line, then the rest. It does not check the reST fields, and it
+  does not report missing docstrings (`D1`)
 - **Formatting and linting**: Ruff (`[tool.ruff]` in `pyproject.toml`). `ruff format` formats the
-  code, line length 88. `ruff check` runs the pycodestyle (`E`, `W`), pyflakes (`F`), isort (`I`),
-  flake8-bugbear (`B`), flake8-comprehensions (`C4`), pyupgrade (`UP`) and unused `noqa`
-  (`RUF100`) rules, with `E501` ignored (the formatter decides). Imports use the custom section
-  order `future, standard-library, django, third-party, safe-foundation, first-party, local-folder`
+  code, line length 88. `ruff check` runs its default rules plus the `extend-select` list in
+  `pyproject.toml`, with `E501` ignored (the formatter decides). The default set depends on the
+  ruff version pinned in `.pre-commit-config.yaml`, so a ruff bump can enable new rules. Keep
+  intentional code with `# noqa: <rule>` on the line. For a whole file or folder use a
+  `per-file-ignores` entry, and for a rule that does not fit the repo an `ignore` entry, each
+  with the reason. Do not change behavior (for example a log level) only to satisfy a rule.
+  Imports use the custom section order
+  `future, standard-library, django, third-party, safe-foundation, first-party, local-folder`
 - **Web3 types**: use `ChecksumAddress`, `HexBytes`, `HexStr` and the `web3.types` aliases instead of
   raw `str`/`bytes` for blockchain data
 - **Exceptions**: raise the library's own exceptions from `safe_eth/eth/exceptions.py` and

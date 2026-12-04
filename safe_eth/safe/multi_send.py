@@ -26,9 +26,7 @@ class MultiSendOperation(Enum):
 
 
 class MultiSendTx:
-    """
-    Wrapper for a single MultiSendTx
-    """
+    """Wrapper for a single MultiSendTx."""
 
     def __init__(
         self,
@@ -39,6 +37,8 @@ class MultiSendTx:
         old_encoding: bool = False,
     ):
         """
+        Build one MultiSend transaction.
+
         :param operation: MultisendOperation, CALL or DELEGATE_CALL
         :param to: Address
         :param value: Value in Wei
@@ -63,9 +63,7 @@ class MultiSendTx:
         )
 
     def __len__(self):
-        """
-        :return: Size on bytes of the tx
-        """
+        """Return the size in bytes of the tx."""
         return 21 + 32 * 2 + self.data_length
 
     def __repr__(self):
@@ -90,7 +88,9 @@ class MultiSendTx:
     @classmethod
     def from_bytes(cls, encoded_multisend_tx: str | bytes) -> "MultiSendTx":
         """
-        Decoded one MultiSend transaction. ABI must be used to get the `transactions` parameter and use that data
+        Decode one MultiSend transaction.
+
+        ABI must be used to get the `transactions` parameter and use that data
         for this function
         :param encoded_multisend_tx:
         :return:
@@ -105,7 +105,9 @@ class MultiSendTx:
     @classmethod
     def _decode_multisend_data(cls, encoded_multisend_tx: str | bytes):
         """
-        Decodes one Multisend transaction. If there's more data after `data` it's ignored. Fallbacks to the old
+        Decode one Multisend transaction.
+
+        If there's more data after `data` it's ignored. Fallbacks to the old
         multisend structure if this structure cannot be decoded.
         https://etherscan.io/address/0x8D29bE29923b68abfDD21e541b9374737B49cdAD#code
         Structure:
@@ -137,7 +139,9 @@ class MultiSendTx:
         cls, encoded_multisend_tx: str | bytes
     ) -> "MultiSendTx":
         """
-        Decodes one old multisend transaction. If there's more data after `data` it's ignored. The difference with
+        Decode one old multisend transaction.
+
+        If there's more data after `data` it's ignored. The difference with
         the new MultiSend is that every value but `data` is padded to 32 bytes, wasting a lot of bytes.
         https://etherscan.io/address/0xE74d6AF1670FB6560dd61EE29eB57C7Bc027Ce4E#code
         Structure:
@@ -187,12 +191,13 @@ class MultiSend:
         call_only: bool = True,
     ):
         """
+        Build a MultiSend contract wrapper.
+
         :param ethereum_client: Required for detecting the address in the network.
         :param address: If not provided, will try to detect it from the hardcoded addresses using `ethereum_client`.
         :param call_only: If `True` use `call only` MultiSend, otherwise use regular one.
             Only if `address` not provided
         """
-
         self.address = address
         self.ethereum_client = ethereum_client
         self.call_only = call_only
@@ -231,7 +236,7 @@ class MultiSend:
     @classmethod
     def from_bytes(cls, encoded_multisend_txs: str | bytes) -> list[MultiSendTx]:
         """
-        Decodes one or more multisend transactions from `bytes transactions` (Abi decoded)
+        Decode one or more multisend txs from `bytes transactions` (Abi decoded).
 
         :param encoded_multisend_txs:
         :return: List of MultiSendTxs
@@ -262,7 +267,7 @@ class MultiSend:
     @classmethod
     def from_transaction_data(cls, multisend_data: str | bytes) -> list[MultiSendTx]:
         """
-        Decodes multisend transactions from transaction data (ABI encoded with selector)
+        Decode multisend transactions from transaction data (ABI encoded with selector).
 
         :return:
         """
@@ -279,7 +284,7 @@ class MultiSend:
         ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy proxy factory contract
+        Deploy proxy factory contract.
 
         :param ethereum_client:
         :param deployer_account: Ethereum Account
@@ -311,7 +316,7 @@ class MultiSend:
         self, multi_send_txs: list[MultiSendTx], tx_params: TxParams | None = None
     ) -> TxParams:
         """
-        Txs don't need to be valid to get through
+        Txs don't need to be valid to get through.
 
         :param multi_send_txs:
         :param tx_params:
@@ -325,7 +330,7 @@ class MultiSend:
 
     def build_tx_data(self, multi_send_txs: list[MultiSendTx]) -> HexBytes:
         """
-        Txs don't need to be valid to get through
+        Txs don't need to be valid to get through.
 
         :param multi_send_txs:
         :return:

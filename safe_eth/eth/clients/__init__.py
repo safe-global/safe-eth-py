@@ -1,4 +1,3 @@
-# flake8: noqa F401
 from .blockscout_client import (
     AsyncBlockscoutClient,
     BlockscoutApiKeyError,
@@ -45,9 +44,9 @@ __all__ = [
     "BlockscoutRateLimitError",
     "ContractMetadata",
     "EnsClient",
-    "EtherscanClientV2",
     "EtherscanClientConfigurationProblem",
     "EtherscanClientException",
+    "EtherscanClientV2",
     "EtherscanConnectionError",
     "EtherscanDailyRateLimitError",
     "EtherscanHttpError",

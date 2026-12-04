@@ -130,7 +130,7 @@ class TestUtils(EthereumTestCaseMixin, TestCase):
         )
 
     def test_fast_keccak(self):
-        """Known keccak256 digests from `fast_keccak`"""
+        """Known keccak256 digests from `fast_keccak`."""
         text = "chidori"
         self.assertEqual(
             fast_keccak(text.encode()),
@@ -240,7 +240,9 @@ class TestUtils(EthereumTestCaseMixin, TestCase):
 
     def test_secpk1_n(self):
         """
-        SECPK1_N is the secp256k1 curve order and the signature limits derive from it
+        SECPK1_N is the secp256k1 curve order.
+
+        The signature limits derive from it.
         """
         self.assertEqual(
             SECPK1_N,
@@ -251,7 +253,7 @@ class TestUtils(EthereumTestCaseMixin, TestCase):
 
 
 def reference_bytes_to_checksum_address(value: Any) -> ChecksumAddress:
-    """`fast_bytes_to_checksum_address` built on eth-utils, which only takes `bytes`"""
+    """`fast_bytes_to_checksum_address` built on eth-utils, which only takes `bytes`."""
     if not isinstance(value, bytes) and len(value) == 20:
         value = bytes(value)
     if len(value) != 20:
@@ -263,12 +265,13 @@ def reference_bytes_to_checksum_address(value: Any) -> ChecksumAddress:
 
 class TestFastHelpersSameAsReference(unittest.TestCase):
     """
-    The fast helpers return the same values as pycryptodome and eth-utils, and raise the
-    same errors with the same messages as eth-utils
+    The fast helpers return the same values as pycryptodome and eth-utils.
+
+    They raise the same errors with the same messages as eth-utils.
     """
 
     def test_fast_keccak(self):
-        """`fast_keccak`, `fast_keccak_hex` and `fast_keccak_text` for bytes of every length and other buffers"""
+        """`fast_keccak`, `fast_keccak_hex` and `fast_keccak_text` for bytes of every length and other buffers."""
         values = [
             b"",
             b"1234",
@@ -292,7 +295,7 @@ class TestFastHelpersSameAsReference(unittest.TestCase):
             self.assertEqual(fast_keccak_text(text), reference_keccak256(text.encode()))
 
     def test_fast_keccak_invalid_values(self):
-        """Values that are not a buffer raise `TypeError`, and non contiguous buffers `BufferError`"""
+        """Values that are not a buffer raise `TypeError`, and non contiguous buffers `BufferError`."""
         for value, error in (
             ("text", TypeError),
             (None, TypeError),
@@ -301,12 +304,14 @@ class TestFastHelpersSameAsReference(unittest.TestCase):
             (memoryview(os.urandom(32))[::2], BufferError),
         ):
             for function in (fast_keccak, fast_keccak_hex):
-                with self.subTest(function=function.__name__, value=value):
-                    with self.assertRaises(error):
-                        function(value)
+                with (
+                    self.subTest(function=function.__name__, value=value),
+                    self.assertRaises(error),
+                ):
+                    function(value)
 
     def test_checksum_address_helpers(self):
-        """The checksum helpers for every form of an address and for invalid values"""
+        """The checksum helpers for every form of an address and for invalid values."""
         for address_bytes in [bytes(20), b"\xff" * 20] + [
             os.urandom(20) for _ in range(300)
         ]:

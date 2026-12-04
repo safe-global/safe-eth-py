@@ -17,16 +17,14 @@ logger = logging.getLogger(__name__)
 
 
 class BundlerClient:
-    """
-    Account Abstraction client for EIP4337 bundlers
-    """
+    """Account Abstraction client for EIP4337 bundlers."""
 
     def __init__(
         self,
         url: str,
         retry_count: int = 0,
         request_timeout: int = int(
-            os.environ.get("BUNDLER_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("BUNDLER_CLIENT_REQUEST_TIMEOUT", "10")
         ),
     ):
         self.url = url
@@ -39,8 +37,10 @@ class BundlerClient:
 
     def _do_request(
         self, payload: dict[Any, Any] | Sequence[dict[Any, Any]]
-    ) -> dict[str, Any] | None | list[dict[str, Any]] | None | list[str] | None:
+    ) -> dict[str, Any] | None | list[dict[str, Any]] | list[str]:
         """
+        Send a JSON RPC request to the bundler.
+
         :param payload: Allows simple request or a batch request
         :return: Result of the request
         :raises BundlerClientConnectionException: If there's a problem connecting to the bundler
@@ -132,7 +132,7 @@ class BundlerClient:
         self, user_operation_hash: HexStr
     ) -> UserOperation | UserOperationV07 | None:
         """
-        https://docs.alchemy.com/reference/eth-getuseroperationbyhash
+        https://docs.alchemy.com/reference/eth-getuseroperationbyhash.
 
         :param user_operation_hash:
         :return: ``UserOperation`` or ``None`` if not found
@@ -151,7 +151,7 @@ class BundlerClient:
         self, user_operation_hash: HexStr
     ) -> UserOperationReceipt | None:
         """
-        https://docs.alchemy.com/reference/eth-getuseroperationreceipt
+        https://docs.alchemy.com/reference/eth-getuseroperationreceipt.
 
         :param user_operation_hash:
         :return: ``UserOperationReceipt`` or ``None`` if not found
@@ -171,6 +171,7 @@ class BundlerClient:
     ) -> tuple[UserOperation | UserOperationV07, UserOperationReceipt] | None:
         """
         Get UserOperation and UserOperationReceipt in the same request using a batch query.
+
         NOTE: Batch requests are not supported by Pimlico
 
         :param user_operation_hash:
@@ -199,7 +200,7 @@ class BundlerClient:
     @cache  # noqa: B019 - one client per process
     def supported_entry_points(self) -> list[ChecksumAddress]:
         """
-        https://docs.alchemy.com/reference/eth-supportedentrypoints
+        https://docs.alchemy.com/reference/eth-supportedentrypoints.
 
         :return: List of supported entrypoints
         :raises BundlerClientConnectionException:

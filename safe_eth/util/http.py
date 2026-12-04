@@ -21,9 +21,11 @@ HTTP_TRANSPORT_EXCEPTIONS = (
 @contextmanager
 def wrap_http_exceptions(url: str, exception_class: type[Exception]) -> Iterator[None]:
     """
-    Raise ``exception_class`` instead of the HTTP library exception when the server
-    cannot be reached or its response cannot be decoded, so callers only deal with
-    exceptions from this library. The original exception is kept as the cause.
+    Raise ``exception_class`` instead of the HTTP library exception.
+
+    It is raised when the server cannot be reached or its response cannot be decoded,
+    so callers only deal with exceptions from this library. The original exception is
+    kept as the cause.
 
     :param url: Url being requested, used for the error message
     :param exception_class: Exception raised instead of the HTTP library one
@@ -41,7 +43,9 @@ def prepare_http_session(
     pool_block: bool = False,
 ) -> requests.Session:
     """
-    Prepare http session with custom pooling. See:
+    Prepare http session with custom pooling.
+
+    See:
     https://urllib3.readthedocs.io/en/stable/advanced-usage.html
     https://docs.python-requests.org/en/latest/api/#requests.adapters.HTTPAdapter
     """
@@ -67,7 +71,7 @@ def prepare_http_session(
 
 def build_full_url(base_url: str, url: str) -> str:
     """
-    Combines a base URL and a relative URL into a complete URL.
+    Combine a base URL and a relative URL into a complete URL.
 
     Ensures the base URL has the correct scheme (http:// or https://) and
     removes any duplicate slashes between the base URL and the relative URL.

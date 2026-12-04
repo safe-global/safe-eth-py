@@ -1,7 +1,8 @@
 """
-Helpers shared by the native extension tests. The references are pycryptodome and the pure
-Python eth-keys backend, which install on every platform and Python the extension supports,
-free-threaded builds included.
+Helpers shared by the native extension tests.
+
+The references are pycryptodome and the pure Python eth-keys backend, which install
+on every platform and Python the extension supports, free-threaded builds included.
 """
 
 import hashlib
@@ -40,8 +41,10 @@ def reference_keccak256(data: bytes) -> bytes:
 
 def reference_checksum_address(address: bytes) -> str:
     """
-    EIP-55 checksum address with the pycryptodome keccak, so the expected value does not
-    depend on eth-utils, whose keccak is the native one when safe-eth-py is imported
+    Build the EIP-55 checksum address with the pycryptodome keccak.
+
+    The expected value does not depend on eth-utils, whose keccak is the native one
+    when safe-eth-py is imported.
     """
     lowercase_hex = address.hex()
     address_hash = reference_keccak256(lowercase_hex.encode()).hex()
@@ -53,6 +56,8 @@ def reference_checksum_address(address: bytes) -> str:
 
 def address_from_public_key(public_key: bytes) -> bytes:
     """
+    Get the Ethereum address of a public key.
+
     :param public_key: 64 bytes ``x || y``
     :return: 20 bytes Ethereum address
     """
@@ -61,6 +66,8 @@ def address_from_public_key(public_key: bytes) -> bytes:
 
 def build_secp256k1_signatures(count: int) -> list[tuple[bytes, int, int, int, bytes]]:
     """
+    Build random secp256k1 signatures.
+
     :return: random ``(message_hash, v, r, s, signer)`` signatures, each one also in its
         high ``s`` form (``s' = n - s`` with the other ``v``)
     """
@@ -82,8 +89,9 @@ def build_secp256k1_signatures(count: int) -> list[tuple[bytes, int, int, int, b
 
 class PrehashedSha256:
     """
-    Hash object for pycryptodome ``DSS`` that returns a given digest, to sign any 256 bits
-    value, also above the curve order
+    Hash object for pycryptodome ``DSS`` that returns a given digest.
+
+    It signs any 256 bits value, also above the curve order.
     """
 
     oid = SHA256.new().oid
@@ -103,6 +111,8 @@ def sign_p256_digest(private_key: ECC.EccKey, digest: bytes) -> tuple[int, int]:
 
 def build_p256_signatures(count: int) -> list[tuple[int, int, int, int, int]]:
     """
+    Build random P-256 signatures.
+
     :return: random ``(message_hash, r, s, public_key_x, public_key_y)`` signatures
     """
     signatures = []
@@ -152,8 +162,8 @@ def load_wycheproof_ecdsa_tests(file_name: str) -> Iterator[WycheproofEcdsaTest]
 
 def load_keccak_256_known_answers() -> Iterator[tuple[bytes, bytes]]:
     with open(VECTORS_DIRECTORY / "keccak_256_short_msg_kat.txt") as kat_file:
-        for line in kat_file:
-            line = line.strip()
+        for raw_line in kat_file:
+            line = raw_line.strip()
             if not line or line.startswith("#"):
                 continue
             message_hex, digest_hex = line.split(",")

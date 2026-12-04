@@ -21,14 +21,14 @@ SAMPLE_VALUES = (SAMPLE_HASH, SAMPLE_R, SAMPLE_S, PUBLIC_KEY_X, PUBLIC_KEY_Y)
 
 class TestP256(unittest.TestCase):
     def test_verify(self):
-        """The RFC 6979 signature verifies, and not with a changed `s`"""
+        """The RFC 6979 signature verifies, and not with a changed `s`."""
         self.assertTrue(p256.verify(*SAMPLE_VALUES))
         self.assertFalse(
             p256.verify(SAMPLE_HASH, SAMPLE_R, SAMPLE_S + 1, PUBLIC_KEY_X, PUBLIC_KEY_Y)
         )
 
     def test_verify_message_hash_modulo_n(self):
-        """Only the message hash modulo n is used, as by the precompile"""
+        """Only the message hash modulo n is used, as by the precompile."""
         for message_hash, is_valid in (
             (SAMPLE_HASH + P256_N, True),
             (SAMPLE_HASH - P256_N, True),
@@ -43,8 +43,9 @@ class TestP256(unittest.TestCase):
 
     def test_verify_integer_like_values(self):
         """
-        `int` subclasses and objects with `__index__` are used as their integer value. An
-        overridden `__mod__` is not used for the message hash
+        `int` subclasses and objects with `__index__` are used as their integer value.
+
+        An overridden `__mod__` is not used for the message hash.
         """
 
         class IntWithModulo(int):
@@ -62,14 +63,16 @@ class TestP256(unittest.TestCase):
         self.assertTrue(p256.verify(*(IndexOnly(value) for value in SAMPLE_VALUES)))
 
     def test_verify_values_that_are_not_integers(self):
-        """Values that are not integers raise `TypeError`, in any position"""
+        """Values that are not integers raise `TypeError`, in any position."""
         for position, value in enumerate(SAMPLE_VALUES):
             for not_integer_value in (float(value), Decimal(value), str(value)):
                 values = list(SAMPLE_VALUES)
                 values[position] = not_integer_value
-                with self.subTest(position=position, value=not_integer_value):
-                    with self.assertRaises(TypeError):
-                        p256.verify(*values)
+                with (
+                    self.subTest(position=position, value=not_integer_value),
+                    self.assertRaises(TypeError),
+                ):
+                    p256.verify(*values)
 
 
 if __name__ == "__main__":

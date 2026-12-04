@@ -3,4 +3,4 @@ from .transaction_service_api import (
     TransactionServiceApi,
 )
 
-__all__ = ["TransactionServiceApi", "ApiSafeTxHashNotMatchingException"]
+__all__ = ["ApiSafeTxHashNotMatchingException", "TransactionServiceApi"]

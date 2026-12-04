@@ -1,4 +1,3 @@
-# flake8: noqa F401
 from .enums import SafeOperationEnum
 from .exceptions import (
     CannotEstimateGas,
@@ -22,10 +21,10 @@ __all__ = [
     "InvalidMultisigTx",
     "InvalidPaymentToken",
     "InvalidSignaturesProvided",
-    "SafeServiceException",
-    "SignatureNotProvidedByOwner",
     "ProxyFactory",
     "Safe",
     "SafeOperationEnum",
+    "SafeServiceException",
     "SafeTx",
+    "SignatureNotProvidedByOwner",
 ]

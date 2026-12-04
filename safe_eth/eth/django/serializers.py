@@ -26,7 +26,8 @@ logger = logging.getLogger(__name__)
 # ================================================ #
 class EthereumAddressField(serializers.Field):
     """
-    Ethereum address checksumed
+    Ethereum address checksumed.
+
     https://github.com/ethereum/EIPs/blob/master/EIPS/eip-55.md
     """
 
@@ -60,7 +61,9 @@ class EthereumAddressField(serializers.Field):
 
 class HexadecimalField(serializers.Field):
     """
-    Serializes hexadecimal values starting by `0x`. Empty values should be None or just `0x`.
+    Serializes hexadecimal values starting by `0x`.
+
+    Empty values should be None or just `0x`.
     """
 
     default_error_messages = {
@@ -97,8 +100,7 @@ class HexadecimalField(serializers.Field):
             data = data.hex()
         elif isinstance(data, str):
             data = data.strip()  # Trim spaces
-            if data.startswith("0x"):  # Remove 0x prefix
-                data = data[2:]
+            data = data.removeprefix("0x")
         elif data is None:
             pass
         else:
@@ -177,9 +179,7 @@ class TransactionSerializer(serializers.Serializer):
 
 
 class TransactionResponseSerializer(serializers.Serializer):
-    """
-    Use chars to avoid problems with big ints (i.e. JavaScript)
-    """
+    """Use chars to avoid problems with big ints (i.e. JavaScript)."""
 
     from_ = EthereumAddressField()
     value = serializers.IntegerField(min_value=0)

@@ -22,8 +22,9 @@ class BlockScoutConfigurationProblem(BlockscoutClientException):
 
 class BlockscoutApiKeyError(BlockscoutClientException):
     """
-    The PRO API rejected the request: the API key is wrong (HTTP 401), or it is
-    missing or out of credits (HTTP 402)
+    The PRO API rejected the request because of the API key.
+
+    The API key is wrong (HTTP 401), or it is missing or out of credits (HTTP 402).
     """
 
 
@@ -32,9 +33,7 @@ class BlockscoutRateLimitError(BlockscoutClientException):
 
 
 class BlockscoutConnectionError(BlockscoutClientException, ConnectionError):
-    """
-    Blockscout could not be reached, or its response could not be decoded
-    """
+    """Blockscout could not be reached, or its response could not be decoded."""
 
 
 class BlockscoutHttpError(BlockscoutClientException):
@@ -198,11 +197,13 @@ class BlockscoutClient:
         self,
         network: EthereumNetwork,
         request_timeout: int = int(
-            os.environ.get("BLOCKSCOUT_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("BLOCKSCOUT_CLIENT_REQUEST_TIMEOUT", "10")
         ),
         api_key: str | None = None,
     ):
         """
+        Build a client for the Blockscout instance of ``network``.
+
         :param network:
         :param request_timeout: Request timeout (seconds)
         :param api_key: Blockscout PRO API key, required for the networks served by
@@ -248,6 +249,8 @@ class BlockscoutClient:
         cls, status_code: int, response_text: str
     ) -> dict[str, Any] | None:
         """
+        Decode a Blockscout response, or raise the exception for its HTTP status.
+
         :param status_code: HTTP status code of the response
         :param response_text: Body of the response
         :return: Decoded response, ``None`` if there is no verified contract for the
@@ -274,6 +277,8 @@ class BlockscoutClient:
 
     def _do_request(self, url: str) -> dict[str, Any] | None:
         """
+        Request ``url`` and return the decoded response.
+
         :raises BlockscoutConnectionError: If Blockscout cannot be reached or the
             response cannot be decoded
         """
@@ -305,7 +310,7 @@ class BlockscoutClient:
         contract_data: dict[str, Any],
     ) -> ContractMetadata | None:
         """
-        Return a ContractMetadata from BlockScout response
+        Return a ContractMetadata from BlockScout response.
 
         :param contract_data:
         :return:
@@ -336,9 +341,11 @@ class AsyncBlockscoutClient(BlockscoutClient):
         self,
         network: EthereumNetwork,
         request_timeout: int = int(
-            os.environ.get("BLOCKSCOUT_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("BLOCKSCOUT_CLIENT_REQUEST_TIMEOUT", "10")
         ),
-        max_requests: int = int(os.environ.get("BLOCKSCOUT_CLIENT_MAX_REQUESTS", 100)),
+        max_requests: int = int(
+            os.environ.get("BLOCKSCOUT_CLIENT_MAX_REQUESTS", "100")
+        ),
         api_key: str | None = None,
     ):
         super().__init__(network, request_timeout, api_key=api_key)
@@ -349,9 +356,7 @@ class AsyncBlockscoutClient(BlockscoutClient):
         )
 
     async def _async_do_request(self, url: str) -> dict[str, Any] | None:
-        """
-        Asynchronous version of _do_request
-        """
+        """Asynchronous version of _do_request."""
         with wrap_http_exceptions(url, BlockscoutConnectionError):
             async with self.async_session.get(
                 url, timeout=aiohttp.ClientTimeout(total=self.request_timeout)

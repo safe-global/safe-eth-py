@@ -14,9 +14,7 @@ TEST_SIZES = [16, 1024, 64 * 1024, 1024 * 1024]
 # --- 1. Data Fixture ---
 @pytest.fixture(scope="function", params=TEST_SIZES)
 def random_data(request):
-    """
-    Fixture that yields a new, random byte string for each test parameter.
-    """
+    """Fixture that yields a new, random byte string for each test parameter."""
     size = request.param
     name = f"{size // 1024}KB" if size >= 1024 else f"{size}B"
     # Yield the name and the fresh random data

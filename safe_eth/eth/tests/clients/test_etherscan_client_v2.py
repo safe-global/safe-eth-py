@@ -50,9 +50,7 @@ class TestEtherscanClientV2ResponseProcessing(unittest.TestCase):
         )
 
     def test_process_response_json_rate_limit(self):
-        """
-        Each rate limit message raises its rate limit exception
-        """
+        """Each rate limit message raises its rate limit exception."""
         rate_limit_message_exceptions = (
             (
                 "Max rate limit reached, please use API Key for higher rate limit",
@@ -84,32 +82,38 @@ class TestEtherscanClientV2ResponseProcessing(unittest.TestCase):
         )
 
     def test_process_response_json_temporary_error(self):
-        """
-        Timeouts and a busy server raise EtherscanTemporaryError
-        """
+        """Timeouts and a busy server raise EtherscanTemporaryError."""
         temporary_error_messages = (
             "Unexpected err, timeout occurred or server too busy. Please try again later",
             "Query Timeout occured. Please select a smaller result dataset",
         )
         for temporary_error_message in temporary_error_messages:
-            with self.subTest(temporary_error_message=temporary_error_message):
-                with self.assertRaises(EtherscanTemporaryError):
-                    EtherscanClientV2._process_response_json(
-                        build_error_response_json(temporary_error_message)
-                    )
+            with (
+                self.subTest(temporary_error_message=temporary_error_message),
+                self.assertRaises(EtherscanTemporaryError),
+            ):
+                EtherscanClientV2._process_response_json(
+                    build_error_response_json(temporary_error_message)
+                )
 
     def test_process_response_json_permanent_error(self):
         """
-        Errors that the same query gets again, and unknown errors, raise the base
-        EtherscanClientException, not a rate limit or a temporary error
+        Permanent and unknown errors raise the base EtherscanClientException.
+
+        Permanent errors are the ones that the same query gets again. They do not raise
+        a rate limit or a temporary error.
         """
         permanent_error_messages = (
             "Invalid API Key",
             "Too many invalid api key attempts, please try again later",
-            "Free API access is not supported for this chain. Please upgrade your api "
-            "plan for full chain coverage.",
-            "Missing or unsupported chainid parameter (required for v2 api), please "
-            "see chainlist for the list of supported chainids",
+            (
+                "Free API access is not supported for this chain. Please upgrade your api "
+                "plan for full chain coverage."
+            ),
+            (
+                "Missing or unsupported chainid parameter (required for v2 api), please "
+                "see chainlist for the list of supported chainids"
+            ),
             "Error! Missing Or invalid Action name",
             "Error! Invalid address format",
             "Some new Etherscan error",
@@ -123,13 +127,13 @@ class TestEtherscanClientV2ResponseProcessing(unittest.TestCase):
                 self.assertIs(type(ctx.exception), EtherscanClientException)
 
     def test_process_response_json_non_object(self):
-        """
-        A response that is JSON but not a JSON object raises EtherscanConnectionError
-        """
+        """Raise EtherscanConnectionError for JSON that is not a JSON object."""
         for response_json in ([], "error", 1, None):
-            with self.subTest(response_json=response_json):
-                with self.assertRaises(EtherscanConnectionError):
-                    EtherscanClientV2._process_response_json(response_json)
+            with (
+                self.subTest(response_json=response_json),
+                self.assertRaises(EtherscanConnectionError),
+            ):
+                EtherscanClientV2._process_response_json(response_json)
 
     def test_process_response_json_error(self):
         # `result` is null on some errors, the reason is then only in `message`
@@ -285,6 +289,26 @@ class TestEtherscanClientV2(TestCase):
 
         except ETHERSCAN_TRANSIENT_ERRORS as exc:
             self.skipTest(f"Etherscan not available: {exc}")
+
+    def test_get_supported_networks_timeout(self):
+        """The chainlist request uses the client timeout, so a silent server cannot block it."""
+        with (
+            mock.patch.object(
+                requests, "get", side_effect=requests.exceptions.Timeout
+            ) as get_mock,
+            self.assertRaises(requests.exceptions.Timeout),
+        ):
+            EtherscanClientV2.get_supported_networks()
+        self.assertEqual(get_mock.call_args.kwargs["timeout"], 10)
+
+        with (
+            mock.patch.dict(os.environ, {"ETHERSCAN_CLIENT_REQUEST_TIMEOUT": "3"}),
+            mock.patch.object(
+                requests, "get", return_value=mock.MagicMock(ok=False)
+            ) as get_mock,
+        ):
+            self.assertEqual(EtherscanClientV2.get_supported_networks(), [])
+        self.assertEqual(get_mock.call_args.kwargs["timeout"], 3)
 
     @pytest.mark.flaky(reruns=5, reruns_delay=5)
     def test_is_supported_network(self):

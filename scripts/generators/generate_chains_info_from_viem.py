@@ -53,7 +53,7 @@ DEFAULT_PATTERN = re.compile(r"$^")
 
 
 def clean_resources() -> None:
-    """Removes the intermediate resources used (source repository)"""
+    """Remove the intermediate resources used (source repository)."""
     try:
         shutil.rmtree(LOCAL_REPO_DIR)
     except OSError:
@@ -62,8 +62,10 @@ def clean_resources() -> None:
 
 def convert_chain_name(name: str) -> str:
     """
-    Converts a chain name into a valid constant name by replacing non-word characters
-    with underscores and ensuring it does not start with a digit.
+    Convert a chain name into a valid constant name.
+
+    Non-word characters are replaced with underscores, and the name does not start
+    with a digit.
 
     :param name: The original chain name.
     :return: The converted chain name suitable for use as a constant.
@@ -79,7 +81,8 @@ def convert_chain_name(name: str) -> str:
 
 def get_chain_enum_name(chain_id: int) -> str | None:
     """
-    Retrieves the chain name for a given chain ID from chainlist.org/rpcs.json.
+    Retrieve the chain name for a given chain ID from chainlist.org/rpcs.json.
+
     Converts the name to a constant format using `convert_chain_name`.
 
     :param chain_id: The ID of the chain.
@@ -101,8 +104,9 @@ def get_chain_enum_name(chain_id: int) -> str | None:
 
 def validate_api_url(api_url: str) -> bool:
     """
-    Validates the API URL by making a request to the `ethsupply` endpoint
-    and checking if the response status is '1'.
+    Validate the API URL with a request to the `ethsupply` endpoint.
+
+    The URL is valid if the response status is '1'.
 
     :param api_url: The URL to validate.
     :return: True if the URL is valid, otherwise False.
@@ -121,7 +125,8 @@ def validate_api_url(api_url: str) -> bool:
 
 def upsert_chain_id(chain_id: int, chain_enum_name: str) -> str:
     """
-    Inserts or updates an entry in the `EthereumNetwork` enum for the given chain ID and name.
+    Insert or update an entry in the `EthereumNetwork` enum for the chain ID and name.
+
     If an entry with the same chain ID exists, it returns the existing constant name.
     Otherwise, it adds a new entry and returns the new constant name.
 
@@ -174,7 +179,8 @@ def upsert_chain_info_enum_based(
     config_enum_name: str,
 ) -> None:
     """
-    Updates or adds info for a given chain in the specified config enum.
+    Update or add info for a given chain in the specified config enum.
+
     If the info already exists, it updates the entry. If not, it adds a new entry.
 
     :param chain_enum_name: The name of the chain constant in the enum.
@@ -226,7 +232,8 @@ def upsert_chain_info_enum_based(
 
 def process_chains() -> None:
     """
-    Processes the chain definitions from TypeScript files in the Viem GitHub repository.
+    Process the chain definitions from TypeScript files in the Viem GitHub repository.
+
     It clones the repository, extracts chain information, updates or adds chain IDs and etherscan client URLs,
     and writes multicall contract addresses to a JSON file.
     """

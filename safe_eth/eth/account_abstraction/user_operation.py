@@ -19,7 +19,7 @@ class UserOperationMetadata:
 @dataclasses.dataclass(eq=True, frozen=True)
 class UserOperation:
     """
-    EIP4337 UserOperation for Entrypoint v0.6
+    EIP4337 UserOperation for Entrypoint v0.6.
 
     https://github.com/eth-infinitism/account-abstraction/blob/v0.6.0/contracts/interfaces/UserOperation.sol
     """
@@ -168,7 +168,7 @@ class UserOperation:
 @dataclasses.dataclass(eq=True, frozen=True)
 class UserOperationV07:
     """
-    EIP4337 UserOperation for Entrypoint v0.7
+    EIP4337 UserOperation for Entrypoint v0.7.
 
     https://github.com/eth-infinitism/account-abstraction/blob/v0.7.0/contracts/interfaces/PackedUserOperation.sol
     """
@@ -194,9 +194,7 @@ class UserOperationV07:
 
     @property
     def init_code(self) -> bytes:
-        """
-        :return: 0.7 init_code bytes: factory address + factory_data.
-        """
+        """Return 0.7 init_code bytes: factory address + factory_data."""
         if self.factory and self.factory_data:
             return HexBytes(self.factory) + self.factory_data
         return b""
@@ -204,6 +202,8 @@ class UserOperationV07:
     @property
     def account_gas_limits(self) -> bytes:
         """
+        Return the account gas limits.
+
         :return:Account Gas Limits is a `bytes32` in Solidity, first `bytes16` `verification_gas_limit` and then `call_gas_limit`
         """
         return HexBytes(self.verification_gas_limit).rjust(16, b"\x00") + HexBytes(
@@ -213,6 +213,8 @@ class UserOperationV07:
     @property
     def gas_fees(self) -> bytes:
         """
+        Return the gas fees.
+
         :return: Gas Fees is a `bytes32` in Solidity, first `bytes16` `verification_gas_limit` and then `call_gas_limit`
         """
         return HexBytes(self.max_priority_fee_per_gas).rjust(16, b"\x00") + HexBytes(

@@ -25,9 +25,7 @@ class SourcifyRateLimitError(SourcifyClientException):
 
 
 class SourcifyConnectionError(SourcifyClientException, ConnectionError):
-    """
-    Sourcify could not be reached, or its response is not the expected JSON
-    """
+    """Sourcify could not be reached, or its response is not the expected JSON."""
 
 
 class SourcifyHttpError(SourcifyClientException):
@@ -38,7 +36,9 @@ class SourcifyHttpError(SourcifyClientException):
 
 class SourcifyClient:
     """
-    Get contract metadata from Sourcify. Matches can be full or partial:
+    Get contract metadata from Sourcify.
+
+    Matches can be full or partial:
 
       - Full: Both the source files and the metadata files were an exact match between the deployed bytecode
         and the published files.
@@ -56,9 +56,9 @@ class SourcifyClient:
             "SOURCIFY_BASE_URL_API", "https://sourcify.dev"
         ),
         request_timeout: int = int(
-            os.environ.get("SOURCIFY_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("SOURCIFY_CLIENT_REQUEST_TIMEOUT", "10")
         ),
-        max_requests: int = int(os.environ.get("SOURCIFY_CLIENT_MAX_REQUESTS", 100)),
+        max_requests: int = int(os.environ.get("SOURCIFY_CLIENT_MAX_REQUESTS", "100")),
     ):
         self.network = network
         self.base_url_api = base_url_api
@@ -72,6 +72,8 @@ class SourcifyClient:
     @staticmethod
     def _is_contract_not_verified(contract_data: Any) -> bool:
         """
+        Check if a Sourcify HTTP 404 response is for a contract that is not verified.
+
         Sourcify answers HTTP 404 with the contract object and ``match: null`` when the
         contract is not verified. Any other 404 (unknown route, proxy page) is an error
 
@@ -87,6 +89,8 @@ class SourcifyClient:
     @classmethod
     def _process_response(cls, status_code: int, response_text: str) -> Any:
         """
+        Decode a Sourcify response, or raise the exception for its HTTP status.
+
         :param status_code: HTTP status code of the response
         :param response_text: Body of the response
         :return: Decoded response, also for the HTTP 404 of a contract that is not
@@ -110,6 +114,8 @@ class SourcifyClient:
 
     def _do_request(self, url: str) -> Any:
         """
+        Request ``url`` and return the decoded response.
+
         :return: Decoded response, also for the HTTP 404 of a contract that is not
             verified
         :raises SourcifyRateLimitError: If the rate limit is reached
@@ -123,6 +129,8 @@ class SourcifyClient:
 
     def is_chain_supported(self, chain_id: int) -> bool:
         """
+        Check if Sourcify supports a chain.
+
         :param chain_id: Chain id to check
         :return: ``True`` if Sourcify supports the chain
         :raises OSError: If the list of chains cannot be loaded from Sourcify
@@ -149,6 +157,8 @@ class SourcifyClient:
     @cache  # noqa: B019 - one client per process
     def get_chains(self) -> list[Any]:
         """
+        Get the chains supported by Sourcify.
+
         :return: Chains supported by Sourcify
         :raises SourcifyRateLimitError: If the rate limit is reached
         :raises SourcifyHttpError: For any other non ok HTTP status code
@@ -166,6 +176,8 @@ class SourcifyClient:
     @staticmethod
     def _get_object_field(data: dict[str, Any], field: str) -> dict[str, Any]:
         """
+        Get a field of a JSON object that must hold a JSON object or null.
+
         :param data: JSON object of the response
         :param field: Field that holds a JSON object or null
         :return: Value of the field, empty if it is missing or null
@@ -182,6 +194,8 @@ class SourcifyClient:
         self, contract_data: dict[str, Any]
     ) -> ContractMetadata:
         """
+        Build the contract metadata from a Sourcify v2 contract response.
+
         :raises SourcifyConnectionError: If a field does not have the expected type
         """
         abi = contract_data.get("abi") or []
@@ -204,6 +218,8 @@ class SourcifyClient:
         self, url: str, contract_data: Any
     ) -> ContractMetadata | None:
         """
+        Build the contract metadata from the response of the contract endpoint.
+
         :param url: Url requested, used for the error message
         :param contract_data: Decoded response of the contract endpoint
         :return: Contract metadata, ``None`` if the contract is not verified
@@ -221,6 +237,8 @@ class SourcifyClient:
 
     def get_contract_metadata(self, contract_address: str) -> ContractMetadata | None:
         """
+        Get the metadata of a contract verified on Sourcify.
+
         :param contract_address: Checksummed contract address
         :return: Contract metadata, ``None`` if the contract is not verified
         :raises SourcifyRateLimitError: If the rate limit is reached
@@ -248,9 +266,9 @@ class AsyncSourcifyClient(SourcifyClient):
             "SOURCIFY_BASE_URL_API", "https://sourcify.dev"
         ),
         request_timeout: int = int(
-            os.environ.get("SOURCIFY_CLIENT_REQUEST_TIMEOUT", 10)
+            os.environ.get("SOURCIFY_CLIENT_REQUEST_TIMEOUT", "10")
         ),
-        max_requests: int = int(os.environ.get("SOURCIFY_CLIENT_MAX_REQUESTS", 100)),
+        max_requests: int = int(os.environ.get("SOURCIFY_CLIENT_MAX_REQUESTS", "100")),
     ):
         super().__init__(network, base_url_api, request_timeout, max_requests)
         # Limit simultaneous connections to the same host.
@@ -259,9 +277,7 @@ class AsyncSourcifyClient(SourcifyClient):
         )
 
     async def _async_do_request(self, url: str) -> Any:
-        """
-        Asynchronous version of _do_request
-        """
+        """Asynchronous version of _do_request."""
         with wrap_http_exceptions(url, SourcifyConnectionError):
             async with self.async_session.get(
                 url, timeout=aiohttp.ClientTimeout(total=self.request_timeout)
@@ -273,9 +289,7 @@ class AsyncSourcifyClient(SourcifyClient):
     async def async_get_contract_metadata(
         self, contract_address: str
     ) -> ContractMetadata | None:
-        """
-        Asynchronous version of get_contract_metadata
-        """
+        """Asynchronous version of get_contract_metadata."""
         assert fast_is_checksum_address(contract_address), (
             "Expecting a checksummed address"
         )

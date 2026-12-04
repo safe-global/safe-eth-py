@@ -32,9 +32,7 @@ class SafeCreationEstimate(NamedTuple):
 
 
 class SafeCreator:
-    """
-    Deploy required Safe contracts and Safes
-    """
+    """Deploy required Safe contracts and Safes."""
 
     @staticmethod
     def create(
@@ -50,7 +48,9 @@ class SafeCreator:
         payment_receiver: ChecksumAddress | None = NULL_ADDRESS,
     ) -> EthereumTxSent:
         """
-        Deploy new Safe proxy pointing to the specified `master_copy` address and configured
+        Deploy new Safe proxy pointing to the specified `master_copy` address.
+
+        The Safe is configured
         with the provided `owners` and `threshold`. By default, payment for the deployer of the tx will be `0`.
         If `proxy_factory_address` is set deployment will be done using the proxy factory instead of calling
         the `constructor` of a new `DelegatedProxy`
@@ -68,7 +68,6 @@ class SafeCreator:
         :param payment_receiver:
         :return:
         """
-
         assert owners, "At least one owner must be set"
         assert 1 <= threshold <= len(owners), (
             f"Threshold={threshold:d} must be <= {len(owners):d}"
@@ -114,13 +113,12 @@ class SafeCreator:
         ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent:
         """
-        Deploy Last compatibility Fallback handler
+        Deploy Last compatibility Fallback handler.
 
         :param ethereum_client:
         :param deployer_account: Ethereum account
         :return: ``EthereumTxSent`` with the deployed contract address
         """
-
         contract = get_simulate_tx_accessor_V1_4_1_contract(ethereum_client.w3)
         constructor_data = contract.constructor().build_transaction(
             get_empty_tx_params()
@@ -150,6 +148,8 @@ class SafeCreator:
         fixed_creation_cost: int | None = None,
     ) -> SafeCreationEstimate:
         """
+        Estimate the cost of creating a Safe with CREATE2.
+
         :param ethereum_client:
         :param master_copy_address:
         :param proxy_factory_address:
@@ -208,7 +208,9 @@ class SafeCreator:
         fixed_creation_cost: int | None = None,
     ) -> SafeCreate2Tx:
         """
-        Prepare safe proxy deployment for being relayed. It calculates and sets the costs of deployment to be returned
+        Prepare safe proxy deployment for being relayed.
+
+        It calculates and sets the costs of deployment to be returned
         to the sender of the tx. If you are an advanced user you may prefer to use `create` function
         """
         try:

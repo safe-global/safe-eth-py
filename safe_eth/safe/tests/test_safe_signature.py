@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import logging
+from typing import ClassVar
 from unittest import mock
 
 from django.test import TestCase
@@ -126,7 +127,7 @@ def setup_safe_contract_signature_case_v_1_3_0(test_case: "SafeTestCaseMixin"):
 
 def setup_safe_contract_signature_case_v1_1_1(test_case: "SafeTestCaseMixin"):
     """
-    Setup for deprecated signature tests using Safe v1.1.1.
+    Set up deprecated signature tests using Safe v1.1.1.
 
     Uses signMessage() which was deprecated in Safe v1.3.0 in favor of SignMessageLib,
     and uses getMessageHash() directly from the Safe contract instead of from the
@@ -519,13 +520,14 @@ class TestSafeSignatureP256(TestCase):
 
 class TestSafeSignatureZeroAddress(TestCase):
     """
-    ECDSA signatures that cannot be recovered parse with ``NULL_ADDRESS`` as owner, and
-    must never be valid
+    ECDSA signatures that cannot be recovered parse with ``NULL_ADDRESS`` as owner.
+
+    They must never be valid.
     """
 
     safe_hash = fast_keccak_text("zero-address-signature")
     # `r = s = 0` cannot be recovered
-    zero_signatures = {
+    zero_signatures: ClassVar[dict[int, SafeSignatureType]] = {
         27: SafeSignatureType.EOA,
         28: SafeSignatureType.EOA,
         31: SafeSignatureType.ETH_SIGN,
@@ -535,6 +537,8 @@ class TestSafeSignatureZeroAddress(TestCase):
     @staticmethod
     def parse_and_validate(signatures: bytes, safe_hash: bytes):
         """
+        Parse and validate the signatures with the sync and the async classes.
+
         :return: ``(owner, is_valid)`` for every parsed signature, from the sync and the
             async classes, so both implementations are checked by the same assertions
         """
@@ -616,11 +620,11 @@ class TestSafeContractSignature(SafeTestCaseMixin, TestCase):
     def test_export_signatures(self):
         """
         Create a Safe with 3 signers and threshold 3, 1 EOA and 2 Safes.
+
         1 Safe will have threshold 2 and the other threshold 1, to test different size dynamic parts
 
         :return:
         """
-        #
         safe_owner_1_eoa_1 = Account.create()
         safe_owner_1_eoa_2 = Account.create()
         safe_owner_1 = self.deploy_test_safe(
@@ -692,10 +696,12 @@ class TestSafeContractSignature(SafeTestCaseMixin, TestCase):
 
     def test_contract_signature_deprecated(self):
         """
-        Deprecated approach using signMessage() which was deprecated in Safe v1.3.0
-        in favor of SignMessageLib, and getMessageHash() from the Safe contract
-        instead of CompatibilityFallbackHandler (isValidSignature(bytes,bytes) was
-        deprecated in v1.5.0).
+        Test the deprecated approach with signMessage() and getMessageHash().
+
+        signMessage() was deprecated in Safe v1.3.0 in favor of SignMessageLib, and
+        getMessageHash() comes from the Safe contract instead of
+        CompatibilityFallbackHandler (isValidSignature(bytes,bytes) was deprecated in
+        v1.5.0).
         """
         fixture = setup_safe_contract_signature_case_v1_1_1(self)
         owner_1 = fixture["owner"]
@@ -830,7 +836,7 @@ class TestSafeContractSignature(SafeTestCaseMixin, TestCase):
 
     def test_contract_multiple_signatures_deprecated(self):
         """
-        Test decode of multiple `CONTRACT_SIGNATURE` together
+        Test decode of multiple `CONTRACT_SIGNATURE` together.
 
         Deprecated approach using signMessage() which was deprecated in Safe v1.3.0
         in favor of SignMessageLib, and getMessageHash() from the Safe contract
@@ -915,9 +921,7 @@ class TestSafeContractSignature(SafeTestCaseMixin, TestCase):
         self.assertEqual(count, 2)
 
     def test_contract_multiple_signatures(self):
-        """
-        Test decode of multiple `CONTRACT_SIGNATURE` together
-        """
+        """Test decode of multiple `CONTRACT_SIGNATURE` together."""
         owner_1 = self.ethereum_test_account
         safe = self.deploy_test_safe_v1_3_0(
             owners=[owner_1.address], initial_funding_wei=Web3.to_wei(0.01, "ether")
@@ -1269,10 +1273,12 @@ class TestSafeContractSignatureAsync(AsyncSignatureTestMixin, SafeTestCaseMixin)
 
     def test_contract_signature_deprecated(self):
         """
-        Deprecated approach using signMessage() which was deprecated in Safe v1.3.0
-        in favor of SignMessageLib, and getMessageHash() from the Safe contract
-        instead of CompatibilityFallbackHandler (isValidSignature(bytes,bytes) was
-        deprecated in v1.5.0).
+        Test the deprecated approach with signMessage() and getMessageHash().
+
+        signMessage() was deprecated in Safe v1.3.0 in favor of SignMessageLib, and
+        getMessageHash() comes from the Safe contract instead of
+        CompatibilityFallbackHandler (isValidSignature(bytes,bytes) was deprecated in
+        v1.5.0).
         """
         fixture = setup_safe_contract_signature_case_v1_1_1(self)
         owner = fixture["owner"]
@@ -1399,7 +1405,7 @@ class TestSafeContractSignatureAsync(AsyncSignatureTestMixin, SafeTestCaseMixin)
 
     def test_contract_multiple_signatures_deprecated(self):
         """
-        Test decode of multiple `CONTRACT_SIGNATURE` together
+        Test decode of multiple `CONTRACT_SIGNATURE` together.
 
         Deprecated approach using signMessage() which was deprecated in Safe v1.3.0
         in favor of SignMessageLib, and getMessageHash() from the Safe contract
@@ -1477,9 +1483,7 @@ class TestSafeContractSignatureAsync(AsyncSignatureTestMixin, SafeTestCaseMixin)
         self.assertEqual(count, 2)
 
     def test_contract_multiple_signatures(self):
-        """
-        Test decode of multiple `CONTRACT_SIGNATURE` together
-        """
+        """Test decode of multiple `CONTRACT_SIGNATURE` together."""
         owner = self.ethereum_test_account
         safe = self.deploy_test_safe_v1_3_0(
             owners=[owner.address], initial_funding_wei=Web3.to_wei(0.01, "ether")

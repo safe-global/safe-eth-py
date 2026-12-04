@@ -1,7 +1,4 @@
-"""
-MultiCall Smart Contract API
-https://github.com/mds1/multicall
-"""
+"""MultiCall Smart Contract API https://github.com/mds1/multicall."""
 
 import logging
 from collections.abc import Callable, Sequence
@@ -369,6 +366,8 @@ class Multicall(ContractBase):
         cls, ethereum_network: EthereumNetwork
     ) -> tuple[ChecksumAddress, bool]:
         """
+        Get the candidate Multicall address for the network.
+
         :return: Tuple of the candidate Multicall address for the network and whether
             it must be checked for code: the network's known address doesn't need it,
             the Multicall V3 deterministic address fallback (mainnet's) is only valid
@@ -388,6 +387,8 @@ class Multicall(ContractBase):
         cls, ethereum_client: EthereumClient
     ) -> ChecksumAddress:
         """
+        Detect the Multicall address for the client's network.
+
         :return: Multicall address for the client's network, falling back to the
             Multicall V3 deterministic address if it has code
         :raises EthereumNetworkNotSupported: if no Multicall contract is available
@@ -408,7 +409,7 @@ class Multicall(ContractBase):
         cls, ethereum_client: EthereumClient, deployer_account: LocalAccount
     ) -> EthereumTxSent | None:
         """
-        Deploy contract
+        Deploy contract.
 
         :param ethereum_client:
         :param deployer_account: Ethereum Account
@@ -475,6 +476,7 @@ class Multicall(ContractBase):
 
     def _decode_data(self, output_type: Sequence[str], data: bytes) -> Any | None:
         """
+        Decode ``data`` using the ``output_type`` ABI types.
 
         :param output_type:
         :param data:
@@ -504,6 +506,7 @@ class Multicall(ContractBase):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> tuple[BlockNumber, list[Any | None]]:
         """
+        Call ``aggregate`` on the Multicall contract with already encoded data.
 
         :param targets_with_data: List of target `addresses` and `data` to be called in each Contract
         :param block_identifier:
@@ -526,7 +529,9 @@ class Multicall(ContractBase):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> tuple[BlockNumber, list[Any | None]]:
         """
-        Calls ``aggregate`` on MakerDAO's Multicall contract. If a function called raises an error execution is stopped
+        Call ``aggregate`` on MakerDAO's Multicall contract.
+
+        If a function called raises an error execution is stopped.
 
         :param contract_functions:
         :param block_identifier:
@@ -550,7 +555,7 @@ class Multicall(ContractBase):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[MulticallResult]:
         """
-        Calls ``try_aggregate`` on MakerDAO's Multicall contract.
+        Call ``try_aggregate`` on MakerDAO's Multicall contract.
 
         :param targets_with_data:
         :param require_success: If ``True``, an exception in any of the functions will stop the execution. Also, an
@@ -558,7 +563,6 @@ class Multicall(ContractBase):
         :param block_identifier:
         :return: A list with the decoded return values
         """
-
         aggregate_parameter = [
             {"target": target, "callData": data} for target, data in targets_with_data
         ]
@@ -585,7 +589,7 @@ class Multicall(ContractBase):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[MulticallDecodedResult]:
         """
-        Calls ``try_aggregate`` on MakerDAO's Multicall contract.
+        Call ``try_aggregate`` on MakerDAO's Multicall contract.
 
         :param contract_functions:
         :param require_success: If ``True``, an exception in any of the functions will stop the execution
@@ -606,8 +610,10 @@ class Multicall(ContractBase):
         results: Sequence[MulticallResult],
     ) -> list[MulticallDecodedResult]:
         """
-        Decode ``try_aggregate`` results (pure, shared with the async client). Failed
-        calls keep their raw ``return_data`` (revert bytes), successful ones are ABI-decoded.
+        Decode ``try_aggregate`` results (pure, shared with the async client).
+
+        Failed calls keep their raw ``return_data`` (revert bytes), successful ones are
+        ABI-decoded.
         """
         return [
             MulticallDecodedResult(
@@ -632,8 +638,11 @@ class Multicall(ContractBase):
         block_identifier: BlockIdentifier | None = "latest",
     ) -> list[MulticallDecodedResult]:
         """
-        Calls ``try_aggregate`` on MakerDAO's Multicall contract. Reuse same function with multiple contract addresses.
-        It's more optimal due to instantiating ``ContractFunction`` objects is very demanding
+        Call ``try_aggregate`` on MakerDAO's Multicall contract.
+
+        Reuse same function with multiple contract addresses.
+        It's more optimal due to instantiating ``ContractFunction`` objects is very
+        demanding.
 
         :param contract_function:
         :param contract_addresses:
@@ -641,7 +650,6 @@ class Multicall(ContractBase):
         :param block_identifier:
         :return: A list with the decoded return values
         """
-
         targets_with_data, output_types = self._build_payload_same_function(
             contract_function, contract_addresses
         )
@@ -655,10 +663,12 @@ class Multicall(ContractBase):
 
 class AsyncMulticall(Multicall):
     """
-    Async counterpart of :class:`Multicall`. Reuses all the pure payload-building
-    and decoding logic, overriding only the on-chain ``eth_call`` with an
-    ``AsyncWeb3`` contract so ``async_batch_call`` keeps full parity with the sync
-    client (failed calls return their raw revert bytes, not ``None``).
+    Async counterpart of :class:`Multicall`.
+
+    Reuses all the pure payload-building and decoding logic, overriding only the
+    on-chain ``eth_call`` with an ``AsyncWeb3`` contract so ``async_batch_call``
+    keeps full parity with the sync client (failed calls return their raw revert
+    bytes, not ``None``).
 
     Requires an :class:`~safe_eth.eth.async_ethereum_client.AsyncEthereumClient`
     (it reads ``ethereum_client.async_w3``).
@@ -666,7 +676,7 @@ class AsyncMulticall(Multicall):
 
     def __init__(
         self,
-        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa F821
+        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa: F821
         multicall_contract_address: ChecksumAddress | None = None,
     ):
         super().__init__(ethereum_client, multicall_contract_address)
@@ -675,13 +685,14 @@ class AsyncMulticall(Multicall):
     @classmethod
     async def async_create(
         cls,
-        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa F821
+        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa: F821
         multicall_contract_address: ChecksumAddress | None = None,
     ) -> "AsyncMulticall":
         """
-        Build an ``AsyncMulticall`` detecting the address through the async RPC
-        methods, so a running event loop is never blocked (``__init__`` detects
-        it with the blocking sync methods).
+        Build an ``AsyncMulticall`` detecting the address through the async RPC methods.
+
+        So a running event loop is never blocked (``__init__`` detects it with the
+        blocking sync methods).
         """
         address = (
             multicall_contract_address
@@ -692,11 +703,9 @@ class AsyncMulticall(Multicall):
     @classmethod
     async def _async_detect_multicall_address(
         cls,
-        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa F821
+        ethereum_client: "AsyncEthereumClient",  # type: ignore # noqa: F821
     ) -> ChecksumAddress:
-        """
-        Async counterpart of :meth:`Multicall._detect_multicall_address`
-        """
+        """Async counterpart of :meth:`Multicall._detect_multicall_address`."""
         ethereum_network = await ethereum_client.async_get_network()
         address, needs_code_check = cls._multicall_address_candidate(ethereum_network)
         if needs_code_check and not await ethereum_client.async_is_contract(address):

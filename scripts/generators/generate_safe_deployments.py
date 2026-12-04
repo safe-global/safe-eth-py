@@ -21,7 +21,7 @@ SAFE_ETH_PY_DEPLOYMENTS_FILE = os.path.join(
 
 
 def clean_resources():
-    """Removes the intermediate resources used (source repository)"""
+    """Remove the intermediate resources used (source repository)."""
     try:
         shutil.rmtree(SAFE_DEPLOYMENTS_REPO_DIR)
     except OSError:
@@ -41,7 +41,8 @@ def get_safe_deployments(*args, **kwds):
 
 def get_network_addresses_by_chain(safe_deployment: dict) -> dict[str, list[str]]:
     """
-    Generates a dictionary mapping chains to their respective addresses.
+    Generate a dictionary mapping chains to their respective addresses.
+
     Translates address types to actual addresses from the safe_deployment dictionary.
 
     :param safe_deployment:
@@ -50,10 +51,13 @@ def get_network_addresses_by_chain(safe_deployment: dict) -> dict[str, list[str]
     network_addresses_by_chain = {}
 
     # Applying list because networkAddresses is not list for all networks
-    for chain_id, address_types in safe_deployment["networkAddresses"].items():
+    for chain_id, address_type_or_types in safe_deployment["networkAddresses"].items():
         addresses: list[str] = []
-        if not isinstance(address_types, list):
-            address_types = [address_types]
+        address_types = (
+            address_type_or_types
+            if isinstance(address_type_or_types, list)
+            else [address_type_or_types]
+        )
         for address_type in address_types:
             address = safe_deployment["deployments"][address_type]["address"]
             addresses.append(address)
@@ -73,7 +77,7 @@ def get_default_network_addresses(deployments: dict) -> list[str]:
     addresses: list[str] = []
 
     # Ignoring if is canonical, eip155 or zksync
-    for _, address_dict in deployments.items():
+    for address_dict in deployments.values():
         addresses.append(address_dict["address"])
 
     return addresses
@@ -81,9 +85,10 @@ def get_default_network_addresses(deployments: dict) -> list[str]:
 
 def generate_safe_deployments_py():
     """
-    Get safe deployments addresses from https://github.com/safe-global/safe-deployments/ and generate python dictionary file
-    """
+    Generate the python dictionary file with the Safe deployments addresses.
 
+    The addresses come from https://github.com/safe-global/safe-deployments/
+    """
     # Store the version with list of addresses
     safe_deployments: dict[
         str, dict[str, dict[str, list[str]]]
@@ -93,13 +98,16 @@ def generate_safe_deployments_py():
     ] = {}  # Version -> Contract name -> List of addresses
     # Clone repo
     with get_safe_deployments() as repo:
-        logging.info(
-            f"Generating safe-deployments from {SAFE_DEPLOYMENTS_VERSION} {SAFE_DEPLOYMENTS_URL} "
+        logging.info(  # noqa: LOG015
+            "Generating safe-deployments from %s %s ",
+            SAFE_DEPLOYMENTS_VERSION,
+            SAFE_DEPLOYMENTS_URL,
         )
         repo.git.checkout(SAFE_DEPLOYMENTS_VERSION)
         for root, _, files in sorted(os.walk(SAFE_DEPLOYMENTS_FOLDER, topdown=False)):
             for filename in sorted(files):
-                repo_safe_deployment = json.load(open(os.path.join(root, filename)))
+                with open(os.path.join(root, filename)) as deployment_file:
+                    repo_safe_deployment = json.load(deployment_file)
                 safe_deployments.setdefault(repo_safe_deployment["version"], {})[
                     repo_safe_deployment["contractName"]
                 ] = get_network_addresses_by_chain(repo_safe_deployment)

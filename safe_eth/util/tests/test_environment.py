@@ -16,10 +16,10 @@ class TestGetBoolEnv(TestCase):
             with (
                 self.subTest(value=value),
                 mock.patch.dict(os.environ, {"VARIABLE": value}),
+                self.assertNoLogs("safe_eth.util.environment", level="WARNING"),
             ):
-                with self.assertNoLogs("safe_eth.util.environment", level="WARNING"):
-                    self.assertTrue(get_bool_env("VARIABLE", default=True))
-                    self.assertFalse(get_bool_env("VARIABLE", default=False))
+                self.assertTrue(get_bool_env("VARIABLE", default=True))
+                self.assertFalse(get_bool_env("VARIABLE", default=False))
 
     def test_truthy_values(self):
         for value in ("1", "true", "TRUE", "True", "yes", "on", " true "):

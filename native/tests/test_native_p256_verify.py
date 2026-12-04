@@ -39,7 +39,7 @@ RFC_6979_SIGNATURES = [
 
 class TestP256Verify(unittest.TestCase):
     def test_rfc_6979_vectors(self):
-        """RFC 6979 signatures verify, also in high `s` form, and only for their own message"""
+        """RFC 6979 signatures verify, also in high `s` form, and only for their own message."""
         for message, r, s in RFC_6979_SIGNATURES:
             with self.subTest(message=message):
                 message_hash = int.from_bytes(hashlib.sha256(message).digest(), "big")
@@ -68,7 +68,7 @@ class TestP256Verify(unittest.TestCase):
         )
 
     def test_wycheproof_vectors(self):
-        """Wycheproof ECDSA verification vectors, with SHA-256 and SHA-512"""
+        """Wycheproof ECDSA verification vectors, with SHA-256 and SHA-512."""
         tested_signature_count = 0
         for file_name in (
             "ecdsa_secp256r1_sha256_p1363_test.json",
@@ -93,7 +93,7 @@ class TestP256Verify(unittest.TestCase):
         self.assertGreater(tested_signature_count, 500)
 
     def test_random_signatures(self):
-        """pycryptodome signatures verify, in low and high `s` form, and any change breaks them"""
+        """Pycryptodome signatures verify, in low and high `s` form, and any change breaks them."""
         for message_hash, r, s, public_key_x, public_key_y in build_p256_signatures(
             100
         ):
@@ -119,8 +119,9 @@ class TestP256Verify(unittest.TestCase):
 
     def test_message_hash_above_curve_order(self):
         """
-        The hash is used as an integer modulo n, so a hash above n verifies the
-        signature of the hash minus n, like the precompile
+        The hash is used as an integer modulo n, like the precompile.
+
+        So a hash above n verifies the signature of the hash minus n.
         """
         private_key = ECC.generate(curve="P-256")
         public_key_x, public_key_y = (
@@ -144,7 +145,7 @@ class TestP256Verify(unittest.TestCase):
                 )
 
     def test_message_hash_zero(self):
-        """A hash of zero is a valid input"""
+        """A hash of zero is a valid input."""
         private_key = ECC.generate(curve="P-256")
         r, s = sign_p256_digest(private_key, bytes(32))
         self.assertTrue(
@@ -154,7 +155,7 @@ class TestP256Verify(unittest.TestCase):
         )
 
     def test_generator_as_public_key(self):
-        """The generator is the public key of the private key 1"""
+        """The generator is the public key of the private key 1."""
         private_key = ECC.construct(curve="P-256", d=1)
         digest = os.urandom(32)
         r, s = sign_p256_digest(private_key, digest)
@@ -165,7 +166,7 @@ class TestP256Verify(unittest.TestCase):
         )
 
     def test_invalid_public_keys(self):
-        """Public keys that are not a point on the curve never verify"""
+        """Public keys that are not a point on the curve never verify."""
         message_hash, r, s, public_key_x, public_key_y = build_p256_signatures(1)[0]
         for invalid_x, invalid_y in (
             (0, 0),
@@ -188,7 +189,7 @@ class TestP256Verify(unittest.TestCase):
                 )
 
     def test_signature_values_out_of_range(self):
-        """`r` and `s` must be in [1, n - 1]"""
+        """`r` and `s` must be in [1, n - 1]."""
         message_hash, r, s, public_key_x, public_key_y = build_p256_signatures(1)[0]
         for invalid_r, invalid_s in (
             (0, s),
@@ -213,7 +214,7 @@ class TestP256Verify(unittest.TestCase):
                 )
 
     def test_message_hash_out_of_range(self):
-        """The precompile takes a 32 bytes hash: negative values or values of more bits never verify"""
+        """The precompile takes a 32 bytes hash: negative values or values of more bits never verify."""
         message_hash, r, s, public_key_x, public_key_y = build_p256_signatures(1)[0]
         for invalid_message_hash in (-message_hash, -1, message_hash + 2**256, 2**512):
             with self.subTest(message_hash=invalid_message_hash):
@@ -224,7 +225,7 @@ class TestP256Verify(unittest.TestCase):
                 )
 
     def test_other_types(self):
-        """Values that are not `int` raise `TypeError`"""
+        """Values that are not `int` raise `TypeError`."""
         message_hash, r, s, public_key_x, public_key_y = build_p256_signatures(1)[0]
         values = [message_hash, r, s, public_key_x, public_key_y]
         for position in range(len(values)):
@@ -236,12 +237,14 @@ class TestP256Verify(unittest.TestCase):
             ):
                 invalid_values = list(values)
                 invalid_values[position] = invalid_value
-                with self.subTest(position=position, value=invalid_value):
-                    with self.assertRaises(TypeError):
-                        safe_eth_native.p256_verify(*invalid_values)
+                with (
+                    self.subTest(position=position, value=invalid_value),
+                    self.assertRaises(TypeError),
+                ):
+                    safe_eth_native.p256_verify(*invalid_values)
 
     def test_threads(self):
-        """Verifying from several threads at once, as the GIL is released while verifying"""
+        """Verifying from several threads at once, as the GIL is released while verifying."""
         signatures = build_p256_signatures(50) * 4
         with ThreadPoolExecutor(max_workers=8) as executor:
             results = list(
