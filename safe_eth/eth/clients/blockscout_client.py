@@ -291,10 +291,10 @@ class BlockscoutClient:
         implementations: list[dict[str, Any]],
     ) -> str | None:
         """
-        Return the implementation address of a proxy, `None` if there is none
+        Return the implementation address of a proxy, `None` if there is none.
 
         Blockscout v8.1 and newer return it as `address_hash`, v8.0 and older as
-        `address`. v8.1 returns both, so `address_hash` is read first
+        `address`. v8.1 returns both, so `address_hash` is read first.
 
         :param implementations:
         :return:

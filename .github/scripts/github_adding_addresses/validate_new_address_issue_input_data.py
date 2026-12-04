@@ -18,7 +18,6 @@ import os
 import re
 import uuid
 from typing import Any
-from urllib.parse import urlparse
 
 import requests
 import validators
@@ -145,13 +144,6 @@ def validate_not_required_url(field_name: str, url: str) -> None:
     print(f"Skipping {field_name} URL validation!")
 
 
-def validate_etherscan_client_required_urls(base_url: str, api_url: str) -> None:
-    if (not base_url and api_url) or (base_url and not api_url):
-        ERRORS.append(
-            "Both Etherscan client urls must be provided if one of them is not None."
-        )
-
-
 def get_chain_explorers_urls(chain_id: int) -> list[str]:
     try:
         url = "https://chainlist.org/rpcs.json"
@@ -197,62 +189,6 @@ def validate_blockscout_client_url(
             print(f"Error validating Blockscout Client URL: {e}")
 
         ERRORS.append(f"Blockscout Client URL ({url}) not valid.")
-
-
-def validate_etherscan_client_urls(
-    base_url: str, api_url: str, chain_explorers_urls: list[str], tx_hash: str
-) -> None:
-    chain_explorers_urls_domains = [
-        f"{extract(explorer_url).domain}.{extract(explorer_url).suffix}"
-        for explorer_url in chain_explorers_urls
-    ]
-    if base_url:
-        parsed_base_url = urlparse(base_url)
-        if parsed_base_url.path != "":
-            ERRORS.append(
-                f"Etherscan Client URL ({base_url}) provided is not valid. The url path should be empty."
-            )
-            return
-        client_base_url_domain = (
-            f"{extract(base_url).domain}.{extract(base_url).suffix}"
-        )
-        if client_base_url_domain not in chain_explorers_urls_domains:
-            WARNINGS.append(
-                f"Etherscan Client URL ({base_url}) not contained in the list of explorers urls in the chain"
-            )
-
-    if api_url:
-        parsed_api_url = urlparse(api_url)
-        if parsed_api_url.path != "":
-            ERRORS.append(
-                f"Etherscan Client API URL ({api_url}) provided is not valid. The url path should be empty."
-            )
-            return
-        client_api_url_domain = f"{extract(api_url).domain}.{extract(api_url).suffix}"
-        if client_api_url_domain not in chain_explorers_urls_domains:
-            WARNINGS.append(
-                f"Etherscan Client URL API ({api_url}) not contained in the list of explorers urls in the chain"
-            )
-
-        try:
-            url = f"{api_url}/api?module=transaction&action=gettxreceiptstatus&txhash={tx_hash}"
-            response = requests.get(url, verify=False)
-
-            if response.status_code == 200:
-                request_status = response.json().get("status", "")
-                if request_status == "0":
-                    request_failure_message = response.json().get("result", "")
-                    ERRORS.append(
-                        f"Error validating Etherscan Client API URL: {request_failure_message}"
-                    )
-                    return
-                tx_status = response.json().get("result", {}).get("status", "")
-                if tx_status == "1":
-                    return
-        except (OSError, ConnectionError, AttributeError) as e:
-            print(f"Error validating Etherscan Client API URL: {e}")
-
-        ERRORS.append(f"Etherscan Client API URL ({api_url}) not valid.")
 
 
 def validate_version(version: str) -> None:
@@ -371,8 +307,6 @@ def validate_issue_inputs() -> None:
     chain_id_input = issue_body_info.get("chainId")
     rpc_url = issue_body_info.get("rpcUrl")
     blockscout_client_url = issue_body_info.get("blockscoutClientUrl")
-    etherscan_client_url = issue_body_info.get("etherscanClientUrl")
-    etherscan_client_api_url = issue_body_info.get("etherscanClientApiUrl")
     version = issue_body_info.get("version")
     address_master_copy = issue_body_info.get("addressMasterCopy")
     tx_hash_master_copy = issue_body_info.get("txHashMasterCopy")
@@ -385,8 +319,6 @@ def validate_issue_inputs() -> None:
     print(f"Chain ID: {chain_id_input}")
     print(f"RPC URL: {rpc_url}")
     print(f"Blockscout Client URL: {blockscout_client_url}")
-    print(f"Etherscan Client V1 URL: {etherscan_client_url}")
-    print(f"Etherscan Client V1 API URL: {etherscan_client_api_url}")
     print(f"Version: {version}")
     print(f"Address (Master copy): {address_master_copy}")
     print(f"Deployment Tx hash (Master copy): {tx_hash_master_copy}")
@@ -403,20 +335,9 @@ def validate_issue_inputs() -> None:
     validate_rpc(rpc_url, chain_id)
 
     validate_not_required_url("BlockscoutClientUrl", blockscout_client_url)
-    validate_not_required_url("EtherscanClientUrl", etherscan_client_url)
-    validate_not_required_url("EtherscanClientApiUrl", etherscan_client_api_url)
-    validate_etherscan_client_required_urls(
-        etherscan_client_url, etherscan_client_api_url
-    )
     chain_explorers_urls = get_chain_explorers_urls(chain_id)
     validate_blockscout_client_url(
         blockscout_client_url, chain_explorers_urls, tx_hash_proxy
-    )
-    validate_etherscan_client_urls(
-        etherscan_client_url,
-        etherscan_client_api_url,
-        chain_explorers_urls,
-        tx_hash_proxy,
     )
 
     validate_version(version)
@@ -477,8 +398,6 @@ def validate_issue_inputs() -> None:
         + f"\n- Chain Name: {chain_name_comment}"
         + f"\n- RPC URL: {rpc_url}"
         + f"\n- Blockscout Client URL: {blockscout_client_url}"
-        + f"\n- Etherscan Client V1 URL: {etherscan_client_url}"
-        + f"\n- Etherscan Client V1 API URL: {etherscan_client_api_url}"
         + f"\n- Version: {version}"
         + f"\n- Address Master Copy: {address_master_copy}"
         + f"\n- Tx Hash Master Copy: {tx_hash_master_copy}"

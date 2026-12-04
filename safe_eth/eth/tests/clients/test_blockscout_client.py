@@ -174,8 +174,10 @@ class TestBlockscoutClientProcessContractMetadata(unittest.TestCase):
 
     def test_process_contract_metadata_implementation_formats(self):
         """
-        The implementation address is read from `address_hash` on Blockscout v8.1
-        and newer, and from `address` on v8.0 and older. v8.1 returns both
+        The implementation address is read from `address_hash` or from `address`.
+
+        `address_hash` is used on Blockscout v8.1 and newer, and `address` on v8.0
+        and older. v8.1 returns both.
         """
         implementations_by_version = {
             "v9.0.0": [{"address_hash": SAFE_PROXY_IMPLEMENTATION_ADDRESS}],
@@ -200,8 +202,9 @@ class TestBlockscoutClientProcessContractMetadata(unittest.TestCase):
 
     def test_process_contract_metadata_without_implementation(self):
         """
-        A contract that is not a proxy has no implementation, and neither has one
-        whose implementation address cannot be read
+        A contract that is not a proxy has no implementation.
+
+        Neither has one whose implementation address cannot be read.
         """
         for implementations in ([], [{"name": "SafeL2"}]):
             with self.subTest(implementations=implementations):
@@ -211,9 +214,7 @@ class TestBlockscoutClientProcessContractMetadata(unittest.TestCase):
                 self.assertIsNone(contract_metadata.implementation)
 
     def test_process_contract_metadata_without_abi(self):
-        """
-        A response without ABI has no metadata to store
-        """
+        """A response without ABI has no metadata to store."""
         self.assertIsNone(
             BlockscoutClient._process_contract_metadata({"name": "GnosisSafeProxy"})
         )
