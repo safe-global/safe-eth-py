@@ -380,8 +380,6 @@ def execute_issue_changes() -> None:
     chain_id = int(issue_body_info.get("chainId"))
     version = issue_body_info.get("version")
     blockscout_client_url = issue_body_info.get("blockscoutClientUrl")
-    etherscan_client_url = issue_body_info.get("etherscanClientUrl")
-    etherscan_client_api_url = issue_body_info.get("etherscanClientApiUrl")
     rpc_url = issue_body_info.get("rpcUrl")
     address_master_copy = issue_body_info.get("addressMasterCopy")
     tx_hash_master_copy = issue_body_info.get("txHashMasterCopy")
@@ -410,29 +408,6 @@ def execute_issue_changes() -> None:
             blockscout_client_url,
             file_path,
             "NETWORK_WITH_URL",
-        )
-
-    if etherscan_client_url:
-        print("Updating Etherscan client")
-        file_path = "safe_eth/eth/clients/etherscan_client.py"
-        upsert_explorer_client_url(
-            repo,
-            branch_name,
-            chain_enum_name,
-            etherscan_client_url,
-            file_path,
-            "NETWORK_WITH_URL",
-        )
-    if etherscan_client_api_url:
-        print("Updating Etherscan API client")
-        file_path = "safe_eth/eth/clients/etherscan_client.py"
-        upsert_explorer_client_url(
-            repo,
-            branch_name,
-            chain_enum_name,
-            etherscan_client_api_url,
-            file_path,
-            "NETWORK_WITH_API_URL",
         )
 
     if rpc_url and address_master_copy and tx_hash_master_copy:

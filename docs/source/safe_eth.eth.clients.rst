@@ -28,10 +28,10 @@ safe\_eth.eth.clients.ens\_client module
    :undoc-members:
    :show-inheritance:
 
-safe\_eth.eth.clients.etherscan\_client module
-----------------------------------------------
+safe\_eth.eth.clients.etherscan\_client\_v2 module
+--------------------------------------------------
 
-.. automodule:: safe_eth.eth.clients.etherscan_client
+.. automodule:: safe_eth.eth.clients.etherscan_client_v2
    :members:
    :undoc-members:
    :show-inheritance:

@@ -34,15 +34,11 @@ ETHEREUM_NETWORK_CLASS_PATTERN = re.compile(
 ETHEREUM_NETWORK_CLASS_EXISTING_ENTRY_PATTERN = re.compile(r"^\s*(\w+)\s*=")
 
 CONFIG_ENUM_ATTR_NETWORK_WITH_URL = "NETWORK_WITH_URL"
-CONFIG_ENUM_ATTR_NETWORK_WITH_API_URL = "NETWORK_WITH_API_URL"
 CONFIG_ENUM_ATTR_ADDRESSES = "ADDRESSES"
 
 CONFIG_ENUM_PATTERNS = {
     CONFIG_ENUM_ATTR_NETWORK_WITH_URL: re.compile(
         r"NETWORK_WITH_URL = \{\n(.+?)(\n\s*}.*)", re.MULTILINE | re.DOTALL
-    ),
-    CONFIG_ENUM_ATTR_NETWORK_WITH_API_URL: re.compile(
-        r"NETWORK_WITH_API_URL = \{\n(.+?)(\n\s*}.*)", re.MULTILINE | re.DOTALL
     ),
     CONFIG_ENUM_ATTR_ADDRESSES: re.compile(
         r"ADDRESSES = \{\n(.+?)(\n\s*}.*)", re.MULTILINE | re.DOTALL
@@ -100,27 +96,6 @@ def get_chain_enum_name(chain_id: int) -> str | None:
     except OSError as e:
         print(f"Error getting chain name: {e}")
         return None
-
-
-def validate_api_url(api_url: str) -> bool:
-    """
-    Validate the API URL with a request to the `ethsupply` endpoint.
-
-    The URL is valid if the response status is '1'.
-
-    :param api_url: The URL to validate.
-    :return: True if the URL is valid, otherwise False.
-    """
-    try:
-        url = f"{api_url}?module=stats&action=ethsupply"
-        response = requests.get(url, verify=False, timeout=10)
-        if response.status_code == 200:
-            tx_status = response.json().get("status", "")
-            if tx_status == "1":
-                return True
-    except (OSError, ConnectionError) as e:
-        print(f"Error validating Etherscan Client API URL: {e}")
-    return False
 
 
 def upsert_chain_id(chain_id: int, chain_enum_name: str) -> str:
@@ -234,7 +209,7 @@ def process_chains() -> None:
     """
     Process the chain definitions from TypeScript files in the Viem GitHub repository.
 
-    It clones the repository, extracts chain information, updates or adds chain IDs and etherscan client URLs,
+    It clones the repository, extracts chain information, updates or adds chain IDs
     and writes multicall contract addresses to a JSON file.
     """
     clean_resources()

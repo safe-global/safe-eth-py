@@ -76,7 +76,7 @@ safe_eth.eth.clients
 You can modify timeouts (in seconds) for the safe_eth.eth.clients by setting the following environment variables:
 
 - ``class EnsClient``:  `ENS_CLIENT_REQUEST_TIMEOUT`.
-- ``class EtherscanClient``:  `ETHERSCAN_CLIENT_REQUEST_TIMEOUT`.
+- ``class EtherscanClientV2``:  `ETHERSCAN_CLIENT_REQUEST_TIMEOUT`.
 - ``class SourcifyClient``:  `SOURCIFY_CLIENT_REQUEST_TIMEOUT`.
 
 safe_eth.eth.constants
