@@ -78,8 +78,6 @@ jobs:
               chainDetailUrl: 'Chain detail URL',
               rpcUrl: 'RPC URL',
               blockscoutClientUrl: 'Blockscout Client URL',
-              etherscanClientUrl: 'Etherscan Client V1 URL',
-              etherscanClientApiUrl: 'Etherscan Client V1 API URL',
               version: 'Version',
               addressMasterCopy: 'Address \\(Master copy\\)',
               txHashMasterCopy: 'Deployment Tx hash \\(Master copy\\)',
