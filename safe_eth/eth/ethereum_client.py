@@ -2013,7 +2013,10 @@ class EthereumClient:
     def _parse_fee_history(result: Any) -> tuple[int, int]:
         # Get next block `base_fee_per_gas`
         base_fee_per_gas = result["baseFeePerGas"][-1]
-        max_priority_fee_per_gas = result["reward"][0][0]
+        # Empty blocks return an empty reward array for the percentile list.
+        # Indexing [0][0] would raise IndexError and break set_eip1559_fees.
+        rewards = result["reward"][0] if result.get("reward") else []
+        max_priority_fee_per_gas = rewards[0] if rewards else 0
         return base_fee_per_gas, max_priority_fee_per_gas
 
     def set_eip1559_fees(
