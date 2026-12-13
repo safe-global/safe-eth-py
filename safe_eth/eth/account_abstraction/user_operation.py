@@ -77,7 +77,7 @@ class UserOperation:
                 paymaster_post_op_gas_limit = int(
                     user_operation["paymasterPostOpGasLimit"], 16
                 )
-                paymaster_data = HexBytes(user_operation["paymasterData"])
+                paymaster_data = HexBytes(user_operation.get("paymasterData") or b"")
             else:
                 paymaster_verification_gas_limit = None
                 paymaster_post_op_gas_limit = None
@@ -97,12 +97,12 @@ class UserOperation:
                 ChecksumAddress(user_operation_response["entryPoint"]),
                 (
                     ChecksumAddress(user_operation["factory"])
-                    if "factory" in user_operation
+                    if user_operation.get("factory")
                     else None
                 ),
                 (
                     HexBytes(user_operation["factoryData"])
-                    if "factoryData" in user_operation
+                    if user_operation.get("factoryData") is not None
                     else None
                 ),
                 paymaster_verification_gas_limit,
@@ -225,16 +225,15 @@ class UserOperationV07:
     def paymaster_and_data(self) -> bytes:
         if (
             not self.paymaster
-            or not self.paymaster_verification_gas_limit
-            or not self.paymaster_post_op_gas_limit
-            or not self.paymaster_data
+            or self.paymaster_verification_gas_limit is None
+            or self.paymaster_post_op_gas_limit is None
         ):
             return b""
         return (
             HexBytes(self.paymaster).rjust(20, b"\x00")
             + HexBytes(self.paymaster_verification_gas_limit).rjust(16, b"\x00")
             + HexBytes(self.paymaster_post_op_gas_limit).rjust(16, b"\x00")
-            + HexBytes(self.paymaster_data)
+            + HexBytes(self.paymaster_data or b"")
         )
 
     def calculate_user_operation_hash(self, chain_id: int) -> bytes:
