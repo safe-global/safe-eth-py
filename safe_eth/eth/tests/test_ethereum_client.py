@@ -1349,6 +1349,20 @@ class TestEthereumClient(EthereumTestCaseMixin, TestCase):
         self.assertGreater(base_fee_per_gas, 0)
         self.assertGreaterEqual(max_priority_fee_per_gas, 0)
 
+    def test_parse_fee_history_empty_reward(self):
+        # eth_feeHistory returns an empty reward list for empty blocks.
+        base_fee, priority = EthereumClient._parse_fee_history(
+            {"baseFeePerGas": [1, 7], "reward": [[]]}
+        )
+        self.assertEqual(base_fee, 7)
+        self.assertEqual(priority, 0)
+
+        base_fee, priority = EthereumClient._parse_fee_history(
+            {"baseFeePerGas": [1, 9], "reward": [[3]]}
+        )
+        self.assertEqual(base_fee, 9)
+        self.assertEqual(priority, 3)
+
     def test_set_eip1559_fees(self):
         with mock.patch.object(
             EthereumClient, "estimate_fee_eip1559", return_value=(2, 5)
